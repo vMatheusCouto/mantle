@@ -12,6 +12,7 @@ public final class NotchScreenCoordinator {
     private struct Display {
         let panel: NotchPanel
         let model: NotchModel
+        var backdrop: BackdropPanel?
     }
 
     private var displays: [CGDirectDisplayID: Display] = [:]
@@ -43,7 +44,10 @@ public final class NotchScreenCoordinator {
     public func stop() {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
-        displays.values.forEach { $0.panel.close() }
+        for display in displays.values {
+            display.panel.close()
+            display.backdrop?.close()
+        }
         displays.removeAll()
     }
 
@@ -71,6 +75,7 @@ public final class NotchScreenCoordinator {
             if let display = displays[id] {
                 display.model.update(geometry: geometry)
                 display.panel.setFrame(frame, display: true)
+                display.backdrop?.setFrame(Self.backdropFrame(for: geometry, on: screen), display: true)
             } else {
                 let model = NotchModel(geometry: geometry, settings: settings)
                 let panel = NotchPanel(contentRect: frame)
@@ -78,13 +83,43 @@ public final class NotchScreenCoordinator {
                 panel.setFrame(frame, display: true)
                 panel.orderFrontRegardless()
                 displays[id] = Display(panel: panel, model: model)
+                observeBackdrop(of: model, id: id)
             }
         }
 
         for (id, display) in displays where !live.contains(id) {
             display.panel.close()
+            display.backdrop?.close()
             displays[id] = nil
         }
+    }
+
+    private func observeBackdrop(of model: NotchModel, id: CGDirectDisplayID) {
+        let isShown = withObservationTracking {
+            settings.blursBackground && model.presentation == .expanded
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.displays[id]?.model === model else { return }
+                self.observeBackdrop(of: model, id: id)
+            }
+        }
+        // Created on first use, so leaving the option off allocates nothing.
+        if isShown, displays[id]?.backdrop == nil,
+           let screen = NSScreen.screens.first(where: { $0.displayID == id }) {
+            displays[id]?.backdrop = BackdropPanel(contentRect: Self.backdropFrame(for: model.geometry, on: screen))
+        }
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        displays[id]?.backdrop?.setShown(isShown, animated: !reduceMotion)
+    }
+
+    private static func backdropFrame(for geometry: NotchGeometry, on screen: NSScreen) -> NSRect {
+        let size = BackdropPanel.size
+        return NSRect(
+            x: geometry.notchRect.midX - size.width / 2,
+            y: screen.frame.maxY - size.height,
+            width: size.width,
+            height: size.height
+        )
     }
 
     private static func canvasFrame(for geometry: NotchGeometry, on screen: NSScreen) -> NSRect {

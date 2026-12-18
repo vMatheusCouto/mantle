@@ -11,11 +11,28 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape") {
                 GeneralSettingsView(settings: settings)
             }
+            Tab("Appearance", systemImage: "paintbrush") {
+                AppearanceSettingsView(settings: settings)
+            }
             Tab("Modules", systemImage: "square.grid.2x2") {
                 ModuleSettingsView(registry: registry)
             }
         }
         .frame(width: 480, height: 340)
+    }
+}
+
+private struct AppearanceSettingsView: View {
+    @Bindable var settings: MantleSettings
+
+    var body: some View {
+        Form {
+            Toggle(isOn: $settings.blursBackground) {
+                Text("Progressive blur")
+                Text("Blurs the desktop around the notch while it is open.")
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

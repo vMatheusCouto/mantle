@@ -11,6 +11,8 @@ public final class MantleSettings {
     public var showsOnDisplaysWithoutNotch: Bool {
         didSet { defaults.set(showsOnDisplaysWithoutNotch, forKey: Key.showsOnDisplaysWithoutNotch) }
     }
+    /// Blurs the desktop around the notch while it is open.
+    public var blursBackground: Bool { didSet { defaults.set(blursBackground, forKey: Key.blursBackground) } }
     public var disabledModuleIDs: Set<String> {
         didSet { defaults.set(disabledModuleIDs.sorted(), forKey: Key.disabledModuleIDs) }
     }
@@ -21,6 +23,7 @@ public final class MantleSettings {
         static let opensOnHover = "opensOnHover"
         static let hoverDelay = "hoverDelay"
         static let showsOnDisplaysWithoutNotch = "showsOnDisplaysWithoutNotch"
+        static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
     }
 
@@ -29,6 +32,7 @@ public final class MantleSettings {
         opensOnHover = defaults.object(forKey: Key.opensOnHover) as? Bool ?? true
         hoverDelay = defaults.object(forKey: Key.hoverDelay) as? Double ?? 0.15
         showsOnDisplaysWithoutNotch = defaults.object(forKey: Key.showsOnDisplaysWithoutNotch) as? Bool ?? true
+        blursBackground = defaults.bool(forKey: Key.blursBackground)
         disabledModuleIDs = Set(defaults.stringArray(forKey: Key.disabledModuleIDs) ?? [])
     }
 }
