@@ -28,12 +28,13 @@ final class BackdropPanel: NSPanel {
         animationBehavior = .none
         alphaValue = 0
 
-        let effect = NSVisualEffectView(frame: NSRect(origin: .zero, size: contentRect.size))
-        effect.material = .fullScreenUI
-        effect.blendingMode = .behindWindow
-        effect.state = .active
-        effect.maskImage = Self.fadeMask(size: contentRect.size)
-        contentView = effect
+        if let mask = Self.fadeMask(size: contentRect.size) {
+            contentView = ProgressiveBlurView(
+                frame: NSRect(origin: .zero, size: contentRect.size),
+                radius: 24,
+                mask: mask
+            )
+        }
     }
 
     override var canBecomeKey: Bool { false }
@@ -65,7 +66,7 @@ final class BackdropPanel: NSPanel {
         return t * t * (3 - 2 * t)
     }
 
-    private static func fadeMask(size: CGSize) -> NSImage? {
+    private static func fadeMask(size: CGSize) -> CGImage? {
         // The fade is smooth, so a quarter-resolution mask scales up cleanly.
         let width = Int(size.width / 4), height = Int(size.height / 4)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
@@ -93,6 +94,6 @@ final class BackdropPanel: NSPanel {
                   shouldInterpolate: true,
                   intent: .defaultIntent
               ) else { return nil }
-        return NSImage(cgImage: image, size: size)
+        return image
     }
 }
