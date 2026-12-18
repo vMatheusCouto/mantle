@@ -1,0 +1,126 @@
+import AppKit
+import MantleCore
+import SwiftUI
+import Testing
+@testable import MantleWindow
+@testable import MediaFeature
+@testable import TimerFeature
+
+/// Run in release with `MANTLE_PERFORMANCE=1`; numbers from debug builds or a
+/// busy machine mean little, so these stay out of normal runs.
+@MainActor
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil))
+struct PerformanceTests {
+    private struct Stage {
+        let panel: NotchPanel
+        let model: NotchModel
+    }
+
+    private func makeStage() throws -> Stage {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let settings = MantleSettings(defaults: defaults)
+        settings.progressiveBlur = true
+        let media = MediaModule(helper: .init(script: URL(filePath: "/"), library: URL(filePath: "/")))
+        media.receive(MediaMessage(title: "Song", artist: "Artist", isPlaying: true, duration: 600, elapsed: 10))
+        let registry = ModuleRegistry(modules: [media, TimerModule()], settings: settings)
+        let geometry = NotchGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            safeAreaTop: 38,
+            auxiliaryLeftWidth: 662,
+            auxiliaryRightWidth: 662,
+            menuBarHeight: 38
+        )
+        let model = NotchModel(geometry: geometry, settings: settings)
+        model.setHasActivity(true)
+        model.adopt(media)
+        let panel = NotchPanel(contentRect: NSRect(origin: .zero, size: NotchScreenCoordinator.canvasSize))
+        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        panel.contentView = NSHostingView(rootView: NotchSurface(model: model) {
+            CompactActivityView(registry: registry, model: model)
+        } expanded: {
+            ExpandedPanelView(registry: registry)
+        } tabBar: {
+            ModuleTabBar(registry: registry)
+        })
+        panel.orderFrontRegardless()
+        return Stage(panel: panel, model: model)
+    }
+
+    private func processorTime() -> Double {
+        var usage = rusage()
+        getrusage(RUSAGE_SELF, &usage)
+        let user = Double(usage.ru_utime.tv_sec) + Double(usage.ru_utime.tv_usec) / 1e6
+        let system = Double(usage.ru_stime.tv_sec) + Double(usage.ru_stime.tv_usec) / 1e6
+        return user + system
+    }
+
+    /// Share of one core used over an interval.
+    private func load(for duration: Duration) async throws -> Double {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let before = processorTime()
+        try await Task.sleep(for: duration)
+        return (processorTime() - before) / ((clock.now - start) / .seconds(1))
+    }
+
+    @Test func restsWhileMusicPlays() async throws {
+        let stage = try makeStage()
+        defer { stage.panel.close() }
+        try await Task.sleep(for: .seconds(1))
+        let closed = try await load(for: .seconds(5))
+        stage.model.open()
+        try await Task.sleep(for: .seconds(1))
+        let open = try await load(for: .seconds(5))
+        print("PERF closed \(closed.formatted(.percent.precision(.fractionLength(2)))), open \(open.formatted(.percent.precision(.fractionLength(2))))")
+        #expect(closed < 0.01)
+        #expect(open < 0.03)
+    }
+
+    @Test func opensAndClosesWithoutDroppingFrames() async throws {
+        let stage = try makeStage()
+        defer { stage.panel.close() }
+        try await Task.sleep(for: .seconds(1))
+        let recorder = try #require(FrameRecorder(screen: .main))
+        let before = processorTime()
+        for _ in 0..<10 {
+            stage.model.open()
+            try await Task.sleep(for: .milliseconds(600))
+            stage.model.close()
+            try await Task.sleep(for: .milliseconds(600))
+        }
+        let load = (processorTime() - before) / 12
+        let result = recorder.stop()
+        print("PERF \(result.frames) frames at \(result.rate.formatted(.number.precision(.fractionLength(0)))) Hz, dropped \(result.dropped), longest \((result.longest * 1000).formatted(.number.precision(.fractionLength(1)))) ms, CPU \(load.formatted(.percent.precision(.fractionLength(1))))")
+        #expect(result.frames > 300)
+        #expect(result.dropped == 0)
+    }
+}
+
+/// Counts display refreshes the main thread was too busy to answer.
+@MainActor
+private final class FrameRecorder: NSObject {
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval?
+    private var gaps: [CFTimeInterval] = []
+    private let interval: CFTimeInterval
+
+    init?(screen: NSScreen?) {
+        guard let screen, screen.maximumFramesPerSecond > 0 else { return nil }
+        interval = 1 / Double(screen.maximumFramesPerSecond)
+        super.init()
+        link = screen.displayLink(target: self, selector: #selector(tick))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        if let last { gaps.append(now - last) }
+        last = now
+    }
+
+    func stop() -> (frames: Int, rate: Double, dropped: Int, longest: CFTimeInterval) {
+        link?.invalidate()
+        let dropped = gaps.reduce(0) { $0 + max(0, Int(($1 / interval).rounded()) - 1) }
+        return (gaps.count, 1 / interval, dropped, gaps.max() ?? 0)
+    }
+}
