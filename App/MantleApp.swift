@@ -9,6 +9,9 @@ struct MantleApp: App {
             SettingsLink()
                 .keyboardShortcut(",")
             Divider()
+            if Updater.shared.isAvailable {
+                Button("Check for Updates…") { Updater.shared.checkForUpdates() }
+            }
             Button("Quit Mantle") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }

@@ -10,6 +10,7 @@
 		4D4E544C0000000000000021 /* MantleDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000031 /* MantleDesign */; };
 		4D4E544C0000000000000022 /* MantleWindow in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000032 /* MantleWindow */; };
 		4D4E544C0000000000000023 /* MantleFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000033 /* MantleFeatures */; };
+		4D4E544C00000000000000B2 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C00000000000000B1 /* Sparkle */; };
 		4D4E544C0000000000000060 /* libNowPlayingBridge.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 4D4E544C0000000000000061; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		4D4E544C0000000000000005 /* Mantle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mantle.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D4E544C0000000000000006 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
@@ -26,6 +27,7 @@
 				4D4E544C0000000000000021 /* MantleDesign in Frameworks */,
 				4D4E544C0000000000000022 /* MantleWindow in Frameworks */,
 				4D4E544C0000000000000023 /* MantleFeatures in Frameworks */,
+				4D4E544C00000000000000B2 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -302,6 +304,19 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/MantleSDK;
 		};
+		4D4E544C00000000000000B0 /* Sparkle */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.0;
+			};
+		};
+		4D4E544C00000000000000B1 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D4E544C00000000000000B0 /* Sparkle */;
+			productName = Sparkle;
+		};
 
 		4D4E544C0000000000000002 = {
 			isa = PBXGroup;
@@ -366,6 +381,7 @@
 				4D4E544C0000000000000031 /* MantleDesign */,
 				4D4E544C0000000000000032 /* MantleWindow */,
 				4D4E544C0000000000000033 /* MantleFeatures */,
+				4D4E544C00000000000000B1 /* Sparkle */,
 			);
 			productName = Mantle;
 			productReference = 4D4E544C0000000000000005 /* Mantle.app */;
@@ -410,6 +426,7 @@
 			packageReferences = (
 				4D4E544C0000000000000050 /* MantleKit */,
 				4D4E544C00000000000000A5 /* MantleSDK */,
+				4D4E544C00000000000000B0 /* Sparkle */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4D4E544C0000000000000003 /* Products */;
@@ -466,7 +483,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Mantle.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -484,7 +500,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Mantle.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";

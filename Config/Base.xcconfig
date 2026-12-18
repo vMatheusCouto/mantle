@@ -11,4 +11,11 @@ CODE_SIGN_IDENTITY = -
 CODE_SIGN_STYLE = Manual
 DEVELOPMENT_TEAM =
 
+// The hardened runtime refuses embedded frameworks in builds without a team.
+// Release builds, which are signed with one, turn it on.
+ENABLE_HARDENED_RUNTIME = NO
+
+// Public half of the update signing key. Updates are off while it is empty.
+SPARKLE_PUBLIC_KEY =
+
 #include? "Local.xcconfig"
