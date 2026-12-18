@@ -22,7 +22,7 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
 
     private var isExpanded: Bool { model.presentation == .expanded }
     private var shape: NotchShape {
-        isExpanded ? NotchShape(topRadius: 16, bottomRadius: 28) : NotchShape(topRadius: 6, bottomRadius: 12)
+        isExpanded ? NotchShape(topRadius: 12, bottomRadius: NotchModel.cornerRadius) : NotchShape(topRadius: 6, bottomRadius: 12)
     }
 
     public var body: some View {
@@ -45,7 +45,7 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
             case .expanded:
                 expanded
                     .padding(.top, model.geometry.notchRect.height + NotchModel.topMargin)
-                    .padding(.horizontal, shape.topRadius + 16)
+                    .padding(.horizontal, shape.topRadius + NotchModel.sideMargin)
                     .padding(.bottom, NotchModel.bottomMargin)
                     .transition(.opacity)
             }

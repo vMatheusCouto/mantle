@@ -21,29 +21,29 @@ public struct NotchShape: Shape {
 
     public func path(in rect: CGRect) -> Path {
         let top = min(topRadius, rect.width / 4)
-        let bottom = min(bottomRadius, rect.height / 2, (rect.width - 2 * top) / 2)
-        var path = Path()
+        let body = rect.insetBy(dx: top, dy: 0)
+        let bottom = min(bottomRadius, body.height / 2, body.width / 2)
+        // Continuous corners, the curve the system uses for its own surfaces.
+        var path = UnevenRoundedRectangle(
+            bottomLeadingRadius: bottom,
+            bottomTrailingRadius: bottom,
+            style: .continuous
+        ).path(in: body)
 
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         path.addQuadCurve(
-            to: CGPoint(x: rect.minX + top, y: rect.minY + top),
-            control: CGPoint(x: rect.minX + top, y: rect.minY)
+            to: CGPoint(x: body.minX, y: rect.minY + top),
+            control: CGPoint(x: body.minX, y: rect.minY)
         )
-        path.addLine(to: CGPoint(x: rect.minX + top, y: rect.maxY - bottom))
+        path.addLine(to: CGPoint(x: body.minX, y: rect.minY))
+        path.closeSubpath()
+
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
         path.addQuadCurve(
-            to: CGPoint(x: rect.minX + top + bottom, y: rect.maxY),
-            control: CGPoint(x: rect.minX + top, y: rect.maxY)
+            to: CGPoint(x: body.maxX, y: rect.minY + top),
+            control: CGPoint(x: body.maxX, y: rect.minY)
         )
-        path.addLine(to: CGPoint(x: rect.maxX - top - bottom, y: rect.maxY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX - top, y: rect.maxY - bottom),
-            control: CGPoint(x: rect.maxX - top, y: rect.maxY)
-        )
-        path.addLine(to: CGPoint(x: rect.maxX - top, y: rect.minY + top))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.minY),
-            control: CGPoint(x: rect.maxX - top, y: rect.minY)
-        )
+        path.addLine(to: CGPoint(x: body.maxX, y: rect.minY))
         path.closeSubpath()
         return path
     }

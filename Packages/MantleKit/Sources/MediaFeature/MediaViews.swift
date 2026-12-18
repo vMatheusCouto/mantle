@@ -1,3 +1,4 @@
+import MantleCore
 import MantleDesign
 import SwiftUI
 
@@ -16,7 +17,7 @@ struct ArtworkView: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: cornerRadius))
+        .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
         .animation(Motion.content, value: artwork)
         .accessibilityHidden(true)
     }
@@ -41,39 +42,37 @@ struct MediaPanel: View {
 
     var body: some View {
         if let state = module.state {
-            HStack(spacing: 14) {
+            HStack(spacing: 16) {
                 Button { module.openPlayer() } label: {
-                    ArtworkView(artwork: module.artwork, size: module.contentHeight, cornerRadius: 12)
+                    ArtworkView(artwork: module.artwork, size: module.contentHeight, cornerRadius: NotchModel.cornerRadius - NotchModel.sideMargin)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open player")
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(state.track.title).font(.system(size: 13, weight: .semibold))
+                            Text(state.track.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                             Text(state.track.artist ?? state.track.album ?? "")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
                         }
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        PlayingIndicator(isPlaying: state.isPlaying, tint: module.tint, height: 16)
+                        PlayingIndicator(isPlaying: state.isPlaying, tint: module.tint, height: 13)
                     }
                     Spacer(minLength: 0)
                     if let duration = state.duration {
                         PlaybackBar(state: state, duration: duration) { module.send(.seek($0)) }
                     }
                     Spacer(minLength: 0)
-                    HStack(spacing: 0) {
-                        TransportButton("Previous", symbol: "backward.fill", size: 18) { module.send(.previous) }
-                            .foregroundStyle(.secondary)
+                    HStack(spacing: 22) {
+                        TransportButton("Previous", symbol: "backward.fill", size: 20) { module.send(.previous) }
                         TransportButton(
                             state.isPlaying ? "Pause" : "Play",
                             symbol: state.isPlaying ? "pause.fill" : "play.fill",
-                            size: 26
+                            size: 30
                         ) { module.send(.toggle) }
-                        TransportButton("Next", symbol: "forward.fill", size: 18) { module.send(.next) }
-                            .foregroundStyle(.secondary)
+                        TransportButton("Next", symbol: "forward.fill", size: 20) { module.send(.next) }
                     }
                 }
             }
@@ -102,7 +101,8 @@ private struct TransportButton: View {
             Image(systemName: symbol)
                 .font(.system(size: size))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(maxWidth: .infinity, minHeight: 28)
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 32)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -124,12 +124,12 @@ private struct PlaybackBar: View {
                 Text(format(position))
                 GeometryReader { proxy in
                     Rectangle()
-                        .fill(.quaternary)
+                        .fill(.white.opacity(0.22))
                         .overlay(alignment: .leading) {
-                            Rectangle().fill(.secondary).frame(width: proxy.size.width * position / duration)
+                            Rectangle().fill(.white.opacity(0.75)).frame(width: proxy.size.width * position / duration)
                         }
                         .clipShape(.capsule)
-                        .contentShape(.rect.inset(by: -6))
+                        .contentShape(.rect.inset(by: -8))
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged { dragged = target($0.location.x, width: proxy.size.width) }
@@ -139,10 +139,10 @@ private struct PlaybackBar: View {
                                 }
                         )
                 }
-                .frame(height: 9)
+                .frame(height: 6)
                 Text(verbatim: "\u{2212}" + format(max(0, duration - position)))
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 10, weight: .medium))
             .monospacedDigit()
             .foregroundStyle(.secondary)
             .accessibilityElement()

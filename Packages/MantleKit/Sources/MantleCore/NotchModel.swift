@@ -7,7 +7,9 @@ import Observation
 public final class NotchModel {
     public static let expandedWidth: CGFloat = 400
     public static let topMargin: CGFloat = 4
-    public static let bottomMargin: CGFloat = 16
+    public static let bottomMargin: CGFloat = 20
+    public static let sideMargin: CGFloat = 20
+    public static let cornerRadius: CGFloat = 38
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
