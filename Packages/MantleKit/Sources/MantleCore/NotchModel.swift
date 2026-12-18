@@ -16,8 +16,20 @@ public final class NotchModel {
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
+    /// Space between compact content and both the notch and the outer edge.
+    public nonisolated static let compactMargin: CGFloat = 10
+    static let compactSlotRange: ClosedRange<CGFloat> = 40...130
+
     /// Width added on each side of the notch while a compact activity shows.
-    public var compactSlotWidth: CGFloat = 40
+    /// Equal on both sides, so the body stays centered on the notch.
+    public private(set) var compactSlotWidth: CGFloat = 42
+
+    /// Fits both sides to the wider of the two.
+    public func fitCompact(leading: CGFloat, trailing: CGFloat) {
+        let width = max(leading, trailing).rounded(.up) + Self.compactMargin * 2
+        let slot = min(max(width, Self.compactSlotRange.lowerBound), Self.compactSlotRange.upperBound)
+        if slot != compactSlotWidth { compactSlotWidth = slot }
+    }
 
     private var contentHeight: CGFloat = 96
     private var isPointerInside = false

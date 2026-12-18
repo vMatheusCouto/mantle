@@ -22,7 +22,7 @@ struct ActivityProgressView: View {
         case .indeterminate:
             ProgressView().controlSize(.small)
         case .determinate(let value):
-            ProgressView(value: value).progressViewStyle(.circular).controlSize(.small)
+            ProgressView(value: value).progressViewStyle(.circular).controlSize(.small).tint(.white)
         case .countdown(let date):
             Text(timerInterval: min(.now, date)...date, countsDown: true).monospacedDigit().lineLimit(1)
         case nil:

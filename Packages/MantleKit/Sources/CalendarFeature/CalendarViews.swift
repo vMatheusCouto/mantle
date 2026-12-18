@@ -9,8 +9,8 @@ struct CalendarCompactIcon: View {
     let event: CalendarEvent?
 
     var body: some View {
-        Image(systemName: "calendar")
-            .foregroundStyle(event?.color.swiftUI ?? .primary)
+        Image(systemName: "\(Calendar.current.component(.day, from: event?.start ?? .now)).calendar")
+            .foregroundStyle(event?.color.swiftUI ?? .white)
             .accessibilityLabel(event?.title ?? "")
     }
 }
@@ -21,11 +21,21 @@ struct CalendarCompactTime: View {
     var body: some View {
         if let event {
             if event.start > .now {
-                Text(timerInterval: min(.now, event.start)...event.start, countsDown: true).monospacedDigit().lineLimit(1)
+                // Minutes are enough here, and seconds would read like a clock.
+                TimelineView(.everyMinute) { context in
+                    Text(Self.remaining(until: event.start, from: context.date)).monospacedDigit().lineLimit(1)
+                }
             } else {
                 Text("Now").lineLimit(1)
             }
         }
+    }
+}
+
+extension CalendarCompactTime {
+    static func remaining(until start: Date, from now: Date) -> String {
+        let minutes = max(1, (start.timeIntervalSince(now) / 60).rounded(.up))
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 }
 

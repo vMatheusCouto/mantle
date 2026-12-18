@@ -6,6 +6,8 @@ import SwiftUI
 public struct CompactActivityView: View {
     let registry: ModuleRegistry
     let model: NotchModel
+    @State private var leadingWidth: CGFloat = 0
+    @State private var trailingWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(registry: ModuleRegistry, model: NotchModel) {
@@ -16,18 +18,28 @@ public struct CompactActivityView: View {
     public var body: some View {
         ZStack {
             if let module = registry.activeModule {
-                HStack(spacing: model.geometry.notchRect.width) {
-                    module.anyCompactLeading.frame(width: model.compactSlotWidth)
+                HStack(spacing: 0) {
+                    module.anyCompactLeading
+                        .font(.system(size: 15, weight: .semibold))
+                        .fixedSize()
+                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { leadingWidth = $0 }
+                    Spacer(minLength: 0)
                     module.anyCompactTrailing
-                        .minimumScaleFactor(0.7)
-                        .frame(width: model.compactSlotWidth)
+                        .font(.system(size: 13, weight: .semibold))
+                        .fixedSize()
+                        .onGeometryChange(for: CGFloat.self, of: \.size.width) { trailingWidth = $0 }
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, NotchModel.compactMargin)
                 .id(module.id)
                 .transition(.notchSwap(reduceMotion: reduceMotion))
             }
         }
         .animation(Motion.resolved(Motion.content, reduceMotion: reduceMotion), value: registry.activeModule?.id)
+        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.compactSlotWidth)
+        .onChange(of: [leadingWidth, trailingWidth]) {
+            model.fitCompact(leading: leadingWidth, trailing: trailingWidth)
+        }
     }
 }
 
