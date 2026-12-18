@@ -47,13 +47,13 @@ private struct AppearanceSettingsView: View {
 }
 
 private struct ActivitySettingsView: View {
-    let activities: ActivityModule
-    let access: ActivityAccess
+    @Bindable var activities: ActivityModule
+    @Bindable var access: ActivityAccess
 
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: Binding { access.isOn } set: { isOn in Task { await access.set(isOn) } }) {
+                Toggle(isOn: $access.isRequested) {
                     Text("Allow other apps to show activities")
                     Text("Adds a background item that receives activities and passes them to Mantle.")
                 }
@@ -69,11 +69,7 @@ private struct ActivitySettingsView: View {
             if !activities.knownSources.isEmpty {
                 Section("Apps") {
                     ForEach(activities.knownSources, id: \.self) { source in
-                        Toggle(source, isOn: Binding {
-                            !activities.blockedSources.contains(source)
-                        } set: {
-                            activities.setBlocked(!$0, source: source)
-                        })
+                        Toggle(source, isOn: $activities[allows: source])
                     }
                 }
             }
@@ -87,13 +83,13 @@ private struct ActivitySettingsView: View {
 }
 
 private struct ModuleSettingsView: View {
-    let registry: ModuleRegistry
+    @Bindable var registry: ModuleRegistry
 
     var body: some View {
         List {
             Section {
                 ForEach(registry.orderedModules, id: \.id) { module in
-                    Toggle(isOn: isEnabled(module.id)) {
+                    Toggle(isOn: $registry[isEnabled: module.id]) {
                         Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -106,7 +102,7 @@ private struct ModuleSettingsView: View {
             }
             Section("Show beside the closed notch") {
                 ForEach(registry.enabledModules.filter(\.hasCompact), id: \.id) { module in
-                    Toggle(isOn: showsCompact(module.id)) {
+                    Toggle(isOn: $registry[showsCompact: module.id]) {
                         Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -116,35 +112,18 @@ private struct ModuleSettingsView: View {
             }
         }
     }
-
-    private func showsCompact(_ id: String) -> Binding<Bool> {
-        Binding {
-            registry.showsCompact(id)
-        } set: {
-            registry.setShowsCompact($0, id: id)
-        }
-    }
-
-    private func isEnabled(_ id: String) -> Binding<Bool> {
-        Binding {
-            registry.enabledModules.contains { $0.id == id }
-        } set: {
-            registry.setEnabled($0, id: id)
-        }
-    }
 }
 
 private struct GeneralSettingsView: View {
     @Bindable var settings: MantleSettings
-    @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var loginError: String?
+    @State private var loginItem = LoginItem()
 
     var body: some View {
         Form {
             Section {
-                Toggle("Open at login", isOn: Binding(get: { launchesAtLogin }, set: setLaunchesAtLogin))
-                if let loginError {
-                    Text(loginError).font(.callout).foregroundStyle(.secondary)
+                Toggle("Open at login", isOn: $loginItem.isOn)
+                if let error = loginItem.error {
+                    Text(error).font(.callout).foregroundStyle(.secondary)
                 }
                 Toggle("Show on displays without a notch", isOn: $settings.showsOnDisplaysWithoutNotch)
             }
@@ -165,19 +144,44 @@ private struct GeneralSettingsView: View {
         }
         .formStyle(.grouped)
     }
+}
 
-    private func setLaunchesAtLogin(_ isEnabled: Bool) {
-        do {
-            if isEnabled {
-                try SMAppService.mainApp.register()
-            } else {
-                try SMAppService.mainApp.unregister()
+@MainActor
+@Observable
+private final class LoginItem {
+    private var isRegistered = SMAppService.mainApp.status == .enabled
+    private(set) var error: String?
+
+    var isOn: Bool {
+        get { isRegistered }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
             }
-            loginError = nil
-        } catch {
-            loginError = error.localizedDescription
+            isRegistered = SMAppService.mainApp.status == .enabled
         }
-        launchesAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+extension ModuleRegistry {
+    fileprivate subscript(isEnabled id: String) -> Bool {
+        get { enabledModules.contains { $0.id == id } }
+        set { setEnabled(newValue, id: id) }
+    }
+
+    fileprivate subscript(showsCompact id: String) -> Bool {
+        get { showsCompact(id) }
+        set { setShowsCompact(newValue, id: id) }
+    }
+}
+
+extension ActivityModule {
+    fileprivate subscript(allows source: String) -> Bool {
+        get { !blockedSources.contains(source) }
+        set { setBlocked(!newValue, source: source) }
     }
 }
 

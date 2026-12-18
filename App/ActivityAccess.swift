@@ -21,7 +21,13 @@ final class ActivityAccess {
         module.usesRelay = isOn
     }
 
-    func set(_ isOn: Bool) async {
+    /// For switches. Turning it off finishes in the background.
+    var isRequested: Bool {
+        get { isOn }
+        set { Task { await set(newValue) } }
+    }
+
+    private func set(_ isOn: Bool) async {
         error = nil
         do {
             if isOn { try service.register() } else { try await service.unregister() }
