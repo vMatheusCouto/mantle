@@ -26,7 +26,7 @@ rm -rf "$out"
 mkdir -p "$out"
 
 xcodebuild -project Mantle.xcodeproj -scheme Mantle -configuration Release \
-    -archivePath "$out/Mantle.xcarchive" archive \
+    -derivedDataPath "$out/derived" -archivePath "$out/Mantle.xcarchive" archive \
     MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" \
     ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp
@@ -52,4 +52,15 @@ codesign --sign "Developer ID Application" --timestamp "$image"
 xcrun notarytool submit "$image" --keychain-profile mantle --wait
 xcrun stapler staple "$image"
 spctl --assess --type open --context context:primary-signature "$image"
+
+# Signs the update with the private key in the login keychain. Commit the feed
+# after the release is public, or people are offered a missing download.
+mkdir "$out/updates"
+ln "$image" "$out/updates/"
+"$out/derived/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast" \
+    --download-url-prefix "https://github.com/vMatheusCouto/mantle/releases/download/v$version/" \
+    -o "$out/appcast.xml" "$out/updates"
+grep -q "sparkle:edSignature" "$out/appcast.xml" || fail "the update feed is not signed"
+
 echo "$image"
+echo "$out/appcast.xml"
