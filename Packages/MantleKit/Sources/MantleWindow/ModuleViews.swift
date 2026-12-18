@@ -1,4 +1,5 @@
 import MantleCore
+import MantleDesign
 import SwiftUI
 
 /// Places a module's compact views on either side of the hardware notch.
@@ -26,62 +27,66 @@ public struct CompactActivityView: View {
     }
 }
 
-/// Tab strip and content of the expanded panel.
+/// Content of the expanded panel.
 public struct ExpandedPanelView: View {
     let registry: ModuleRegistry
-    let model: NotchModel
 
-    public init(registry: ModuleRegistry, model: NotchModel) {
-        self.registry = registry
-        self.model = model
-    }
+    public init(registry: ModuleRegistry) { self.registry = registry }
 
     public var body: some View {
-        let selected = registry.selectedModule
-        VStack(spacing: 8) {
-            if hasTabs, model.showsTabs {
-                Picker("Module", selection: selection) {
-                    ForEach(registry.enabledModules, id: \.id) { module in
-                        Image(systemName: module.symbolName)
-                            .accessibilityLabel(Text(module.title))
-                            .help(Text(module.title))
-                            .tag(module.id as String?)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.regular)
-                .fixedSize()
+        if let module = registry.selectedModule {
+            module.anyExpanded
+                .id(module.id)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
-            }
-            if let selected {
-                selected.anyExpanded
-                    .id(selected.id)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ContentUnavailableView("No Modules Enabled", systemImage: "rectangle.topthird.inset.filled")
-            }
+        } else {
+            ContentUnavailableView("No Modules Enabled", systemImage: "rectangle.topthird.inset.filled")
         }
-        .overlay(alignment: .topTrailing) {
-            if hasTabs, !model.moduleShowsTabs {
-                // Sits in the black area beside the hardware notch.
-                let height = model.geometry.notchRect.height
-                Button("Modules", systemImage: "square.grid.2x2", action: model.toggleTabs)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: height)
-                    .contentShape(.rect)
-                    .help("Show modules")
-                    .offset(y: -(height + NotchModel.topMargin))
+    }
+}
+
+/// Floating glass capsule below the panel that switches modules.
+public struct ModuleTabBar: View {
+    let registry: ModuleRegistry
+    @Namespace private var selection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(registry: ModuleRegistry) { self.registry = registry }
+
+    public var body: some View {
+        let modules = registry.enabledModules
+        let selected = registry.selectedModule?.id
+        if modules.count > 1 {
+            HStack(spacing: 0) {
+                ForEach(modules, id: \.id) { module in
+                    tab(for: module, isSelected: module.id == selected)
+                }
             }
+            .padding(4)
+            .glassEffect(.clear.interactive(), in: .capsule)
+            .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: selected)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Modules")
         }
     }
 
-    private var hasTabs: Bool { registry.enabledModules.count > 1 }
-
-    private var selection: Binding<String?> {
-        Binding { registry.selectedModule?.id } set: { registry.select($0) }
+    private func tab(for module: any NotchModule, isSelected: Bool) -> some View {
+        Button { registry.select(module.id) } label: {
+            Image(systemName: module.symbolName)
+                .symbolVariant(.fill)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.white.opacity(isSelected ? 1 : 0.65))
+                .frame(width: 42, height: 32)
+                .background {
+                    if isSelected {
+                        Capsule().fill(.white.opacity(0.22)).matchedGeometryEffect(id: "selection", in: selection)
+                    }
+                }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .help(Text(module.title))
+        .accessibilityLabel(Text(module.title))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

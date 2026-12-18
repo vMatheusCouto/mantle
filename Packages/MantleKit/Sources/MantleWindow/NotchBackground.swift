@@ -15,7 +15,7 @@ struct NotchBackground: View {
         ZStack {
             if showsGlass {
                 Color.clear
-                    .glassEffect(.regular, in: shape)
+                    .glassEffect(.clear, in: shape)
                     .transition(.opacity)
                 LinearGradient(stops: fade, startPoint: .top, endPoint: .bottom)
             }
@@ -24,13 +24,14 @@ struct NotchBackground: View {
     }
 
     private var fade: [Gradient.Stop] {
-        let start = min(max(notchFraction, 0), 0.5)
+        // Black through the top half keeps text readable on any desktop.
+        let start = min(max(notchFraction, 0.5), 0.6)
         return [
             .init(color: .black, location: 0),
             .init(color: .black, location: start),
-            .init(color: .black.opacity(0.82), location: start + (1 - start) * 0.35),
-            .init(color: .black.opacity(0.5), location: start + (1 - start) * 0.7),
-            .init(color: .black.opacity(0.25), location: 1),
+            .init(color: .black.opacity(0.78), location: start + (1 - start) * 0.35),
+            .init(color: .black.opacity(0.48), location: start + (1 - start) * 0.7),
+            .init(color: .black.opacity(0.3), location: 1),
         ]
     }
 }

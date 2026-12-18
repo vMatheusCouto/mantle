@@ -27,9 +27,7 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     /// Non-nil while the module wants the compact notch. Must be observable.
     var compactPriority: ActivityPriority? { get }
 
-    /// Whether the expanded panel shows the module tabs above this module.
-    var showsTabs: Bool { get }
-    /// Height the expanded view needs, without tabs and margins.
+    /// Height the expanded view needs, without margins.
     var contentHeight: CGFloat { get }
 
     @ViewBuilder var compactLeading: CompactLeading { get }
@@ -41,6 +39,5 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
 }
 
 extension NotchModule {
-    public var showsTabs: Bool { true }
     public var contentHeight: CGFloat { 112 }
 }

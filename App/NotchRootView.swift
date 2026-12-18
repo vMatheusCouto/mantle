@@ -12,7 +12,9 @@ struct NotchRootView: View {
         NotchSurface(model: model) {
             CompactActivityView(registry: registry, model: model)
         } expanded: {
-            ExpandedPanelView(registry: registry, model: model)
+            ExpandedPanelView(registry: registry)
+        } tabBar: {
+            ModuleTabBar(registry: registry)
         }
         .dropDestination(for: URL.self) { urls, _ in
             acceptsFiles && shelf.add(urls)

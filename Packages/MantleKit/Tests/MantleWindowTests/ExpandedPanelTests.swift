@@ -12,7 +12,7 @@ import Testing
 @MainActor
 struct ExpandedPanelTests {
     /// Uses a real window, because system controls need one to draw.
-    @Test func everyPanelUsesSystemControls() async throws {
+    @Test func everyPanelFitsTheCanvas() async throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let settings = MantleSettings(defaults: defaults)
 
@@ -54,28 +54,24 @@ struct ExpandedPanelTests {
         )
         let model = NotchModel(geometry: geometry, settings: settings)
         model.open()
-        let panel = NotchPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 240))
+        let panel = NotchPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 270))
         // Behind the wallpaper: drawn by the window server, invisible to people.
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         let host = NSHostingView(rootView: NotchSurface(model: model) { EmptyView() } expanded: {
-            ExpandedPanelView(registry: registry, model: model)
+            ExpandedPanelView(registry: registry)
+        } tabBar: {
+            ModuleTabBar(registry: registry)
         })
         panel.contentView = host
         panel.orderFrontRegardless()
         defer { panel.close() }
 
-        for (index, module) in registry.modules.enumerated() {
+        for module in registry.modules {
             registry.select(module.id)
             model.adopt(module)
             try await Task.sleep(for: .milliseconds(500))
-            let views = Self.descendants(of: host)
-            let tabs = views.compactMap { $0 as? NSSegmentedControl }.first
-            if module.showsTabs {
-                #expect(tabs?.segmentCount == registry.modules.count)
-                #expect(tabs?.selectedSegment == index)
-            } else {
-                #expect(tabs == nil)
-            }
+            #expect(registry.selectedModule?.id == module.id)
+            #expect(model.hoverSize.height <= NotchScreenCoordinator.canvasSize.height)
             try capture(panel, named: "panel-\(module.id)")
         }
 
@@ -83,7 +79,6 @@ struct ExpandedPanelTests {
         settings.progressiveBlur = true
         registry.select(media.id)
         model.adopt(media)
-        model.toggleTabs()
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) + 1)
         panel.orderFrontRegardless()
         try await Task.sleep(for: .milliseconds(700))
@@ -100,9 +95,5 @@ struct ExpandedPanelTests {
         )
         process.waitUntilExit()
         #expect(process.terminationStatus == 0)
-    }
-
-    private static func descendants(of view: NSView) -> [NSView] {
-        view.subviews + view.subviews.flatMap(descendants)
     }
 }

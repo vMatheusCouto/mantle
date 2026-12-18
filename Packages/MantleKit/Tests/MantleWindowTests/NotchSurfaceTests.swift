@@ -28,6 +28,8 @@ struct NotchSurfaceTests {
             .padding(.horizontal, 8)
         } expanded: {
             Text("Expanded").frame(maxWidth: .infinity, maxHeight: .infinity)
+        } tabBar: {
+            EmptyView()
         }
         .frame(width: 680, height: 260)
         let image = try #require(ImageRenderer(content: view).cgImage)

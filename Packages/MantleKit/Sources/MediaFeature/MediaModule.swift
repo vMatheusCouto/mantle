@@ -10,7 +10,6 @@ public final class MediaModule: NotchModule {
     public let id = "media"
     public let title: LocalizedStringResource = "Now Playing"
     public let symbolName = "music.note"
-    public let showsTabs = false
     public let contentHeight: CGFloat = 96
 
     private(set) var state: MediaState?

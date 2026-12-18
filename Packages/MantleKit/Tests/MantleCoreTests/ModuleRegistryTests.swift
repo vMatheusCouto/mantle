@@ -18,7 +18,6 @@ final class StubModule: NotchModule {
         compactPriority = priority
     }
 
-    let showsTabs = false
     var compactLeading: some View { EmptyView() }
     var compactTrailing: some View { EmptyView() }
     var expanded: some View { EmptyView() }

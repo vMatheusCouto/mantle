@@ -10,18 +10,16 @@ public final class NotchModel {
     public static let bottomMargin: CGFloat = 20
     public static let sideMargin: CGFloat = 20
     public static let cornerRadius: CGFloat = 38
+    /// The tab bar floats this far below the open panel.
+    public static let tabBarSpacing: CGFloat = 10
+    public static let tabBarHeight: CGFloat = 40
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
     /// Width added on each side of the notch while a compact activity shows.
     public var compactSlotWidth: CGFloat = 40
 
-    /// Height of the tabs with their spacing.
-    static let tabsHeight: CGFloat = 32
-
-    public private(set) var moduleShowsTabs = true
     private var contentHeight: CGFloat = 112
-    private var revealsTabs = false
 
     private var machine = NotchStateMachine()
     @ObservationIgnored public let settings: MantleSettings
@@ -34,17 +32,10 @@ public final class NotchModel {
     }
 
     public var presentation: NotchPresentation { machine.presentation }
-    public var showsTabs: Bool { moduleShowsTabs || revealsTabs }
-
     /// Sizes the expanded panel for the selected module.
     public func adopt(_ module: (any NotchModule)?) {
-        moduleShowsTabs = module?.showsTabs ?? true
         contentHeight = module?.contentHeight ?? 112
-        revealsTabs = false
     }
-
-    /// Brings up the tabs over a module that hides them, until it closes.
-    public func toggleTabs() { revealsTabs.toggle() }
 
     /// Size of the visible body, excluding the flared top corners.
     public var bodySize: CGSize {
@@ -55,9 +46,16 @@ public final class NotchModel {
         case .peek: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height + 32)
         case .expanded: CGSize(
             width: max(Self.expandedWidth, notch.width + 96),
-            height: notch.height + Self.topMargin + (showsTabs ? Self.tabsHeight : 0) + contentHeight + Self.bottomMargin
+            height: notch.height + Self.topMargin + contentHeight + Self.bottomMargin
         )
         }
+    }
+
+    /// Area that keeps the notch open, including the tab bar and the gap above it.
+    public var hoverSize: CGSize {
+        var size = bodySize
+        if presentation == .expanded { size.height += Self.tabBarSpacing + Self.tabBarHeight }
+        return size
     }
 
     public func update(geometry: NotchGeometry) {
@@ -84,7 +82,7 @@ public final class NotchModel {
 
     public func close() {
         hoverTask?.cancel()
-        apply(.close)
+        machine.handle(.close)
     }
 
     public func setHasActivity(_ isActive: Bool) {
@@ -101,16 +99,11 @@ public final class NotchModel {
         }
     }
 
-    private func apply(_ event: NotchStateMachine.Event) {
-        machine.handle(event)
-        if event == .close { revealsTabs = false }
-    }
-
     private func schedule(after delay: Duration, event: NotchStateMachine.Event) {
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            self?.apply(event)
+            self?.machine.handle(event)
         }
     }
 }

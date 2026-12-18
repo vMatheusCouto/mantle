@@ -4,20 +4,23 @@ import SwiftUI
 
 /// The animated notch body. One shape morphs between every presentation, so
 /// transitions can be interrupted and redirected at any point.
-public struct NotchSurface<Compact: View, Expanded: View>: View {
+public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
     private let model: NotchModel
     private let compact: Compact
     private let expanded: Expanded
+    private let tabBar: TabBar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
         model: NotchModel,
         @ViewBuilder compact: () -> Compact,
-        @ViewBuilder expanded: () -> Expanded
+        @ViewBuilder expanded: () -> Expanded,
+        @ViewBuilder tabBar: () -> TabBar
     ) {
         self.model = model
         self.compact = compact()
         self.expanded = expanded()
+        self.tabBar = tabBar()
     }
 
     private var isExpanded: Bool { model.presentation == .expanded }
@@ -26,9 +29,29 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
     }
 
     public var body: some View {
+        VStack(spacing: NotchModel.tabBarSpacing) {
+            surface
+            if isExpanded {
+                tabBar
+                    .frame(height: NotchModel.tabBarHeight)
+                    .transition(reduceMotion ? AnyTransition.opacity : .opacity.combined(with: .scale(scale: 0.8, anchor: .top)))
+            }
+        }
+        .animation(
+            Motion.resolved(isExpanded ? Motion.expand : Motion.collapse, reduceMotion: reduceMotion),
+            value: model.presentation
+        )
+        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.bodySize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+        // The panel never becomes key, so controls would otherwise look inactive.
+        .environment(\.controlActiveState, .key)
+    }
+
+    private var surface: some View {
         let size = model.bodySize
         let shape = shape
-        ZStack(alignment: .top) {
+        return ZStack(alignment: .top) {
             NotchBackground(
                 shape: shape,
                 isGlass: isExpanded && model.settings.progressiveBlur,
@@ -54,15 +77,6 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
         .clipShape(shape)
         .contentShape(shape)
         .onTapGesture { if !isExpanded { model.open() } }
-        .animation(
-            Motion.resolved(isExpanded ? Motion.expand : Motion.collapse, reduceMotion: reduceMotion),
-            value: model.presentation
-        )
-        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.bodySize)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.colorScheme, .dark)
-        // The panel never becomes key, so controls would otherwise look inactive.
-        .environment(\.controlActiveState, .key)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Notch")
         .accessibilityAction(named: isExpanded ? "Close" : "Open") {
