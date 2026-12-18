@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchRootView(model: model, registry: registry, shelf: shelf) { self?.openSettings() }
     }
 
+    private lazy var shortcut = GlobalShortcut { [weak self] in self?.coordinator.toggle() }
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         AppDependencyManager.shared.add(dependency: self.timer)
         AppDependencyManager.shared.add(dependency: self.activities)
@@ -44,6 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Updater.shared.start()
         registry.start()
         coordinator.start()
+        observeShortcut()
+    }
+
+    private func observeShortcut() {
+        let name = withObservationTracking { settings.openShortcut } onChange: { [weak self] in
+            Task { @MainActor in self?.observeShortcut() }
+        }
+        shortcut.register(NotchShortcut(rawValue: name) ?? .none)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

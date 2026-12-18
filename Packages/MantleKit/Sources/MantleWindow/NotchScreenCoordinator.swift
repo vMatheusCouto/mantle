@@ -51,6 +51,13 @@ public final class NotchScreenCoordinator {
         displays.removeAll()
     }
 
+    /// Opens or closes the notch on the display with the pointer.
+    public func toggle() {
+        let pointed = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+        guard let model = (pointed?.displayID.flatMap { displays[$0] } ?? displays.values.first)?.model else { return }
+        if model.presentation == .expanded { model.close() } else { model.open() }
+    }
+
     private func observeSettings() {
         withObservationTracking {
             _ = settings.showsOnDisplaysWithoutNotch

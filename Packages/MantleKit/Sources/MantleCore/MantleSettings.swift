@@ -33,6 +33,8 @@ public final class MantleSettings {
     }
     /// Taps the trackpad when the notch opens.
     public var playsHaptics: Bool { didSet { defaults.set(playsHaptics, forKey: Key.playsHaptics) } }
+    /// Name of the keyboard shortcut that opens the notch.
+    public var openShortcut: String { didSet { defaults.set(openShortcut, forKey: Key.openShortcut) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -44,6 +46,7 @@ public final class MantleSettings {
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
         static let moduleOrder = "moduleOrder"
+        static let openShortcut = "openShortcut"
         static let panelWidth = "panelWidth"
         static let backgroundBlurStrength = "backgroundBlurStrength"
         static let playsHaptics = "playsHaptics"
@@ -61,6 +64,7 @@ public final class MantleSettings {
         panelWidth = min(max(width, Self.panelWidthRange.lowerBound), Self.panelWidthRange.upperBound)
         let strength = defaults.object(forKey: Key.backgroundBlurStrength) as? Double ?? 0.5
         backgroundBlurStrength = min(max(strength, 0), 1)
+        openShortcut = defaults.string(forKey: Key.openShortcut) ?? "none"
         playsHaptics = defaults.bool(forKey: Key.playsHaptics)
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
         compactHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.compactHiddenModuleIDs) ?? ["calendar"])

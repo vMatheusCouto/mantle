@@ -147,6 +147,13 @@ private struct GeneralSettingsView: View {
                 }
                 Toggle("Show on displays without a notch", isOn: $settings.showsOnDisplaysWithoutNotch)
             }
+            Section("Keyboard") {
+                Picker("Shortcut to open the notch", selection: $settings.openShortcut) {
+                    ForEach(NotchShortcut.allCases) { shortcut in
+                        (shortcut.symbols.map { Text(verbatim: $0) } ?? Text("None")).tag(shortcut.rawValue)
+                    }
+                }
+            }
             Section("Pointer") {
                 Toggle("Open when hovering over the notch", isOn: $settings.opensOnHover)
                 Slider(value: $settings.hoverDelay, in: 0...1) {
