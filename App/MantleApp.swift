@@ -1,0 +1,20 @@
+import SwiftUI
+
+@main
+struct MantleApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        MenuBarExtra("Mantle", systemImage: "rectangle.topthird.inset.filled") {
+            SettingsLink()
+                .keyboardShortcut(",")
+            Divider()
+            Button("Quit Mantle") { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
+        }
+
+        Settings {
+            SettingsView()
+        }
+    }
+}
