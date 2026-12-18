@@ -86,7 +86,7 @@ public struct ModuleTabBar: View {
     public init(registry: ModuleRegistry) { self.registry = registry }
 
     public var body: some View {
-        let modules = registry.enabledModules
+        let modules = registry.panelModules
         let selected = registry.selectedModule?.id
         if modules.count > 1 {
             HStack(spacing: 0) {

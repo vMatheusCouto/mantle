@@ -36,6 +36,9 @@ public final class ModuleRegistry {
         orderedModules.filter { !settings.disabledModuleIDs.contains($0.id) }
     }
 
+    /// Modules with a tab in the expanded panel.
+    public var panelModules: [any NotchModule] { enabledModules.filter(\.hasPanel) }
+
     /// Highest priority wins; ties go to the module listed first.
     public var activeModule: (any NotchModule)? {
         var best: (module: any NotchModule, priority: ActivityPriority)?
@@ -53,8 +56,8 @@ public final class ModuleRegistry {
     /// The tab shown in the expanded panel. Follows the active module until
     /// the user picks another one.
     public var selectedModule: (any NotchModule)? {
-        let enabled = enabledModules
-        return enabled.first { $0.id == selection } ?? activeModule ?? enabled.first
+        let panels = panelModules
+        return panels.first { $0.id == selection } ?? activeModule.flatMap { $0.hasPanel ? $0 : nil } ?? panels.first
     }
 
     public func select(_ id: String?) { selection = id }

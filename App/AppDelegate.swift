@@ -3,6 +3,7 @@ import AppIntents
 import AppKit
 import CalendarFeature
 import ClipboardFeature
+import LiveFeature
 import MantleCore
 import MantleWindow
 import MediaFeature
@@ -20,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) lazy var activityAccess = ActivityAccess(module: activities)
     private(set) lazy var registry = ModuleRegistry(
         modules: Self.mediaModules + [
-            timer, CalendarModule(), activities, shelf, ClipboardModule(), StatusModule(),
+            timer, CalendarModule(), activities, shelf, ClipboardModule(), StatusModule(), CallModule(), RecordingModule(),
         ],
         settings: settings
     )

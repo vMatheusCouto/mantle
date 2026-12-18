@@ -32,6 +32,8 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     var contentHeight: CGFloat { get }
     /// Whether the module ever shows beside the closed notch.
     var hasCompact: Bool { get }
+    /// Whether the module has a tab in the expanded panel.
+    var hasPanel: Bool { get }
 
     @ViewBuilder var compactLeading: CompactLeading { get }
     @ViewBuilder var compactTrailing: CompactTrailing { get }
@@ -49,6 +51,7 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
 extension NotchModule {
     public var contentHeight: CGFloat { 96 }
     public var hasCompact: Bool { true }
+    public var hasPanel: Bool { true }
     public var alertID: String? { nil }
 }
 

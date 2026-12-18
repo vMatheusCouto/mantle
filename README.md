@@ -8,7 +8,7 @@ Mantle turns the notch into a quiet place for live activities and quick tools. I
 
 ## Features
 
-- **Compact activities** beside the notch: media, timer, upcoming events, file dock, status changes and activities from other apps
+- **Compact activities** beside the notch: media, timer, upcoming events, file dock, calls, screen recording, status changes and activities from other apps
 - **Expanded panel** with a media player, timer, calendar, file dock and clipboard history
 - **Private by design**: clipboard history stays in memory, and calendar events never leave your Mac
 - **Customizable**: choose and reorder modules, set how the notch opens, and turn on progressive blur inside or around it

@@ -141,10 +141,14 @@ struct Thumbnail: Sendable {
         }
         let blur = CIFilter.maskedVariableBlur()
         blur.inputImage = filled.clampedToExtent()
-        blur.mask = fade(from: 0.68, to: 0.05, .black, .white)
-        blur.radius = Float(side / 14)
+        // Eased, because even a little blur is easy to see where it starts.
+        let ramp = CIFilter.gammaAdjust()
+        ramp.inputImage = fade(from: 0.46, to: 0, .black, .white)
+        ramp.power = 2
+        blur.mask = ramp.outputImage
+        blur.radius = Float(side / 20)
         // Keeps white text readable over bright pictures.
-        let shade = fade(from: 0.6, to: 0, CIColor(red: 0, green: 0, blue: 0, alpha: 0), CIColor(red: 0, green: 0, blue: 0, alpha: 0.6))
+        let shade = fade(from: 0.6, to: 0, CIColor(red: 0, green: 0, blue: 0, alpha: 0), CIColor(red: 0, green: 0, blue: 0, alpha: 0.85))
         guard let blurred = blur.outputImage?.cropped(to: bounds), let shade,
               let image = context.createCGImage(shade.composited(over: blurred), from: bounds)
         else { return nil }
