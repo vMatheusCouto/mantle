@@ -4,12 +4,16 @@ import SwiftUI
 
 struct NotchRootView: View {
     let model: NotchModel
+    let registry: ModuleRegistry
 
     var body: some View {
         NotchSurface(model: model) {
-            EmptyView()
+            CompactActivityView(registry: registry, model: model)
         } expanded: {
-            ContentUnavailableView("No Activities", systemImage: "rectangle.topthird.inset.filled")
+            ExpandedPanelView(registry: registry)
+        }
+        .onChange(of: registry.activeModule != nil, initial: true) { _, isActive in
+            model.setHasActivity(isActive)
         }
     }
 }

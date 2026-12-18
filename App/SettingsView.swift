@@ -4,14 +4,41 @@ import SwiftUI
 
 struct SettingsView: View {
     let settings: MantleSettings
+    let registry: ModuleRegistry
 
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
                 GeneralSettingsView(settings: settings)
             }
+            Tab("Modules", systemImage: "square.grid.2x2") {
+                ModuleSettingsView(registry: registry)
+            }
         }
         .frame(width: 480, height: 340)
+    }
+}
+
+private struct ModuleSettingsView: View {
+    let registry: ModuleRegistry
+
+    var body: some View {
+        Form {
+            ForEach(registry.modules, id: \.id) { module in
+                Toggle(isOn: isEnabled(module.id)) {
+                    Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func isEnabled(_ id: String) -> Binding<Bool> {
+        Binding {
+            registry.enabledModules.contains { $0.id == id }
+        } set: {
+            registry.setEnabled($0, id: id)
+        }
     }
 }
 

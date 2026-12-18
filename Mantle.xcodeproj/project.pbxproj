@@ -9,6 +9,7 @@
 		4D4E544C0000000000000020 /* MantleCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000030 /* MantleCore */; };
 		4D4E544C0000000000000021 /* MantleDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000031 /* MantleDesign */; };
 		4D4E544C0000000000000022 /* MantleWindow in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000032 /* MantleWindow */; };
+		4D4E544C0000000000000023 /* MantleFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000033 /* MantleFeatures */; };
 
 		4D4E544C0000000000000005 /* Mantle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mantle.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D4E544C0000000000000006 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
@@ -22,6 +23,7 @@
 				4D4E544C0000000000000020 /* MantleCore in Frameworks */,
 				4D4E544C0000000000000021 /* MantleDesign in Frameworks */,
 				4D4E544C0000000000000022 /* MantleWindow in Frameworks */,
+				4D4E544C0000000000000023 /* MantleFeatures in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -87,6 +89,7 @@
 				4D4E544C0000000000000030 /* MantleCore */,
 				4D4E544C0000000000000031 /* MantleDesign */,
 				4D4E544C0000000000000032 /* MantleWindow */,
+				4D4E544C0000000000000033 /* MantleFeatures */,
 			);
 			productName = Mantle;
 			productReference = 4D4E544C0000000000000005 /* Mantle.app */;
@@ -223,6 +226,10 @@
 		4D4E544C0000000000000032 /* MantleWindow */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MantleWindow;
+		};
+		4D4E544C0000000000000033 /* MantleFeatures */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MantleFeatures;
 		};
 	};
 	rootObject = 4D4E544C0000000000000001 /* Project object */;
