@@ -23,6 +23,7 @@ public final class NotchPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         isReleasedWhenClosed = false
         animationBehavior = .none
+        appearance = NSAppearance(named: .darkAqua)
     }
 
     public override var canBecomeKey: Bool { acceptsKeyboardInput }

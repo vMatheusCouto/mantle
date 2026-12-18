@@ -41,7 +41,7 @@ struct MediaPanel: View {
                 Button { module.openPlayer() } label: {
                     ArtworkView(artwork: module.artwork, size: 100, cornerRadius: 12)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .accessibilityLabel("Open player")
                 VStack(alignment: .leading, spacing: 6) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -52,14 +52,15 @@ struct MediaPanel: View {
                     if let duration = state.duration {
                         PlaybackBar(state: state, duration: duration) { module.send(.seek($0)) }
                     }
-                    HStack(spacing: 20) {
-                        ControlButton("Previous", symbol: "backward.fill") { module.send(.previous) }
-                        ControlButton(
-                            state.isPlaying ? "Pause" : "Play",
-                            symbol: state.isPlaying ? "pause.fill" : "play.fill",
-                            size: 22
-                        ) { module.send(.toggle) }
-                        ControlButton("Next", symbol: "forward.fill") { module.send(.next) }
+                    GlassEffectContainer(spacing: 8) {
+                        HStack(spacing: 12) {
+                            RoundButton("Previous", symbol: "backward.fill", size: .large) { module.send(.previous) }
+                            RoundButton(
+                                state.isPlaying ? "Pause" : "Play",
+                                symbol: state.isPlaying ? "pause.fill" : "play.fill"
+                            ) { module.send(.toggle) }
+                            RoundButton("Next", symbol: "forward.fill", size: .large) { module.send(.next) }
+                        }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -68,32 +69,6 @@ struct MediaPanel: View {
         } else {
             ContentUnavailableView("Nothing Playing", systemImage: "music.note")
         }
-    }
-}
-
-private struct ControlButton: View {
-    let title: LocalizedStringKey
-    let symbol: String
-    let size: CGFloat
-    let action: () -> Void
-
-    init(_ title: LocalizedStringKey, symbol: String, size: CGFloat = 16, action: @escaping () -> Void) {
-        self.title = title
-        self.symbol = symbol
-        self.size = size
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size))
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 28)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
     }
 }
 
@@ -109,39 +84,23 @@ private struct PlaybackBar: View {
             let position = dragged ?? state.position(at: context.date)
             HStack(spacing: 8) {
                 time(position)
-                GeometryReader { proxy in
-                    Capsule()
-                        .fill(.white.opacity(0.2))
-                        .overlay(alignment: .leading) {
-                            Rectangle().fill(.white).frame(width: proxy.size.width * position / duration)
-                        }
-                        .clipShape(.capsule)
-                        .frame(height: dragged == nil ? 5 : 8)
-                        .frame(maxHeight: .infinity)
-                        .contentShape(.rect)
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { dragged = target($0.location.x, width: proxy.size.width) }
-                                .onEnded {
-                                    onSeek(target($0.location.x, width: proxy.size.width))
-                                    dragged = nil
-                                }
-                        )
+                Slider(
+                    value: Binding { min(position, duration) } set: { dragged = $0 },
+                    in: 0...duration
+                ) {
+                    Text("Playback position")
+                } onEditingChanged: { isEditing in
+                    guard !isEditing, let target = dragged else { return }
+                    onSeek(target)
+                    dragged = nil
                 }
-                .frame(height: 12)
+                .labelsHidden()
+                .controlSize(.mini)
+                .tint(.white)
+                .accessibilityValue(Text(Duration.seconds(position), format: .time(pattern: .minuteSecond)))
                 time(duration)
             }
-            .accessibilityElement()
-            .accessibilityLabel("Playback position")
-            .accessibilityValue(Text(Duration.seconds(position), format: .time(pattern: .minuteSecond)))
-            .accessibilityAdjustableAction { direction in
-                onSeek(min(duration, max(0, position + (direction == .increment ? 10 : -10))))
-            }
         }
-    }
-
-    private func target(_ x: CGFloat, width: CGFloat) -> TimeInterval {
-        width > 0 ? min(max(x / width, 0), 1) * duration : 0
     }
 
     private func time(_ value: TimeInterval) -> some View {

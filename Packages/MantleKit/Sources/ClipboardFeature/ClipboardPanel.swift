@@ -37,20 +37,18 @@ private struct ClipboardCard: View {
     var body: some View {
         Button(action: action) {
             content
-                .padding(8)
-                .frame(width: 120, height: 88, alignment: .topLeading)
-                .background(.white.opacity(0.1), in: .rect(cornerRadius: 12))
-                .clipShape(.rect(cornerRadius: 12))
-                .contentShape(.rect(cornerRadius: 12))
+                .frame(width: 104, height: 72, alignment: .topLeading)
+                .clipped()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.roundedRectangle(radius: 14))
         .accessibilityHint("Copies this item")
     }
 
     @ViewBuilder private var content: some View {
         switch item.content {
         case .text(let text):
-            Text(text.prefix(300)).font(.caption).multilineTextAlignment(.leading)
+            Text(text.prefix(300)).font(.caption).lineLimit(5).multilineTextAlignment(.leading)
         case .files(let urls):
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: urls.count > 1 ? "doc.on.doc" : "doc").font(.title3)

@@ -29,6 +29,19 @@ extension BatteryState {
     }
 }
 
+extension BatteryState {
+    var symbolName: String {
+        if isPluggedIn { return "battery.100percent.bolt" }
+        return switch level {
+        case 88...: "battery.100percent"
+        case 63..<88: "battery.75percent"
+        case 38..<63: "battery.50percent"
+        case 13..<38: "battery.25percent"
+        default: "battery.0percent"
+        }
+    }
+}
+
 enum StatusEvent: Sendable, Equatable {
     case pluggedIn(level: Int)
     case unplugged(level: Int)

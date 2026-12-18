@@ -56,11 +56,10 @@ struct TimerPanel: View {
                             Text(minutes, format: .number).font(.title2.weight(.semibold))
                             Text("min").font(.caption).foregroundStyle(.secondary)
                         }
-                        .frame(width: 64, height: 64)
-                        .background(.white.opacity(0.1), in: .circle)
-                        .contentShape(.circle)
+                        .frame(width: 48, height: 48)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
                     .accessibilityLabel("Start \(minutes) minute timer")
                 }
             }

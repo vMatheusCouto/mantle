@@ -44,7 +44,7 @@ struct StatusPanel: View {
                 StatusTile(
                     title: battery.isCharging ? "Charging" : battery.isPluggedIn ? "Plugged In" : "Battery",
                     value: (Double(battery.level) / 100).formatted(.percent.precision(.fractionLength(0))),
-                    symbol: battery.isPluggedIn ? "bolt.fill" : "battery.75percent"
+                    symbol: battery.symbolName
                 )
             }
             if let audioOutput {
@@ -69,7 +69,7 @@ private struct StatusTile: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: 92, alignment: .leading)
-        .background(.white.opacity(0.1), in: .rect(cornerRadius: 14))
+        .glassEffect(.regular, in: .rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }
 }

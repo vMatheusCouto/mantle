@@ -35,23 +35,19 @@ public struct ExpandedPanelView: View {
     public var body: some View {
         let selected = registry.selectedModule
         VStack(spacing: 8) {
-            HStack(spacing: 4) {
-                ForEach(registry.enabledModules, id: \.id) { module in
-                    let isSelected = module.id == selected?.id
-                    Button { registry.select(module.id) } label: {
+            if registry.enabledModules.count > 1 {
+                Picker("Module", selection: selection) {
+                    ForEach(registry.enabledModules, id: \.id) { module in
                         Image(systemName: module.symbolName)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(isSelected ? .primary : .secondary)
-                            .frame(width: 32, height: 22)
-                            .background(.white.opacity(isSelected ? 0.15 : 0), in: .capsule)
-                            .contentShape(.capsule)
+                            .accessibilityLabel(Text(module.title))
+                            .help(Text(module.title))
+                            .tag(module.id as String?)
                     }
-                    .buttonStyle(.plain)
-                    .help(Text(module.title))
-                    .accessibilityLabel(Text(module.title))
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
-                Spacer()
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.large)
+                .fixedSize()
             }
             if let selected {
                 selected.anyExpanded
@@ -61,5 +57,9 @@ public struct ExpandedPanelView: View {
                 ContentUnavailableView("No Modules Enabled", systemImage: "rectangle.topthird.inset.filled")
             }
         }
+    }
+
+    private var selection: Binding<String?> {
+        Binding { registry.selectedModule?.id } set: { registry.select($0) }
     }
 }

@@ -21,7 +21,7 @@ let package = Package(
         .target(name: "CalendarFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "MediaFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .testTarget(name: "MantleCoreTests", dependencies: ["MantleCore"]),
-        .testTarget(name: "MantleWindowTests", dependencies: ["MantleWindow"]),
+        .testTarget(name: "MantleWindowTests", dependencies: ["MantleWindow", "TimerFeature", "ShelfFeature", "ClipboardFeature", "StatusFeature", "MediaFeature"]),
         .testTarget(name: "TimerFeatureTests", dependencies: ["TimerFeature"]),
         .testTarget(name: "ShelfFeatureTests", dependencies: ["ShelfFeature"]),
         .testTarget(name: "ClipboardFeatureTests", dependencies: ["ClipboardFeature"]),
