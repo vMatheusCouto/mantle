@@ -1,51 +1,13 @@
 import AppKit
 import MantleCore
-import SwiftUI
 import Testing
 @testable import MantleWindow
-@testable import MediaFeature
-@testable import TimerFeature
 
 /// Run in release with `MANTLE_PERFORMANCE=1`; numbers from debug builds or a
 /// busy machine mean little, so these stay out of normal runs.
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil))
 struct PerformanceTests {
-    private struct Stage {
-        let panel: NotchPanel
-        let model: NotchModel
-    }
-
-    private func makeStage() throws -> Stage {
-        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
-        let settings = MantleSettings(defaults: defaults)
-        settings.progressiveBlur = true
-        let media = MediaModule(helper: .init(script: URL(filePath: "/"), library: URL(filePath: "/")))
-        media.receive(MediaMessage(title: "Song", artist: "Artist", isPlaying: true, duration: 600, elapsed: 10))
-        let registry = ModuleRegistry(modules: [media, TimerModule()], settings: settings)
-        let geometry = NotchGeometry(
-            screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
-            safeAreaTop: 38,
-            auxiliaryLeftWidth: 662,
-            auxiliaryRightWidth: 662,
-            menuBarHeight: 38
-        )
-        let model = NotchModel(geometry: geometry, settings: settings)
-        model.setHasActivity(true)
-        model.adopt(media)
-        let panel = NotchPanel(contentRect: NSRect(origin: .zero, size: NotchScreenCoordinator.canvasSize))
-        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
-        panel.contentView = NSHostingView(rootView: NotchSurface(model: model) {
-            CompactActivityView(registry: registry, model: model)
-        } expanded: {
-            ExpandedPanelView(registry: registry)
-        } tabBar: {
-            ModuleTabBar(registry: registry)
-        })
-        panel.orderFrontRegardless()
-        return Stage(panel: panel, model: model)
-    }
-
     private func processorTime() -> Double {
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)
@@ -64,7 +26,7 @@ struct PerformanceTests {
     }
 
     @Test func restsWhileMusicPlays() async throws {
-        let stage = try makeStage()
+        let stage = try NotchStage()
         defer { stage.panel.close() }
         try await Task.sleep(for: .seconds(1))
         let closed = try await load(for: .seconds(5))
@@ -77,7 +39,7 @@ struct PerformanceTests {
     }
 
     @Test func opensAndClosesWithoutDroppingFrames() async throws {
-        let stage = try makeStage()
+        let stage = try NotchStage()
         defer { stage.panel.close() }
         try await Task.sleep(for: .seconds(1))
         let recorder = try #require(FrameRecorder(screen: .main))
