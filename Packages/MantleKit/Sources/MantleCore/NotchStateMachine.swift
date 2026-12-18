@@ -7,8 +7,7 @@ public struct NotchStateMachine: Sendable, Equatable {
         case open
         case close
         case activityChanged(isActive: Bool)
-        case peekBegan
-        case peekEnded
+        case alertChanged(isActive: Bool)
     }
 
     public private(set) var presentation: NotchPresentation = .idle
@@ -16,21 +15,25 @@ public struct NotchStateMachine: Sendable, Equatable {
 
     public init() {}
 
-    private var resting: NotchPresentation { hasActivity ? .compact : .idle }
+    private var hasAlert = false
+
+    private var resting: NotchPresentation { hasAlert ? .peek : hasActivity ? .compact : .idle }
 
     public mutating func handle(_ event: Event) {
         switch event {
         case .open:
+            // Opening the panel answers the event.
+            hasAlert = false
             presentation = .expanded
         case .close:
             presentation = resting
         case .activityChanged(let isActive):
             hasActivity = isActive
-            if presentation == .idle || presentation == .compact { presentation = resting }
-        case .peekBegan:
-            if presentation != .expanded { presentation = .peek }
-        case .peekEnded:
-            if presentation == .peek { presentation = resting }
+            if presentation != .expanded { presentation = resting }
+        case .alertChanged(let isActive):
+            guard presentation != .expanded else { return }
+            hasAlert = isActive
+            presentation = resting
         }
     }
 }

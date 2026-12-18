@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The animated notch body. One shape morphs between every presentation, so
 /// transitions can be interrupted and redirected at any point.
-public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
+public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: View>: View {
     private let model: NotchModel
     private let compact: Compact
+    private let alert: Alert
     private let expanded: Expanded
     private let tabBar: TabBar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,18 +16,24 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
     public init(
         model: NotchModel,
         @ViewBuilder compact: () -> Compact,
+        @ViewBuilder alert: () -> Alert = { EmptyView() },
         @ViewBuilder expanded: () -> Expanded,
         @ViewBuilder tabBar: () -> TabBar
     ) {
         self.model = model
         self.compact = compact()
+        self.alert = alert()
         self.expanded = expanded()
         self.tabBar = tabBar()
     }
 
     private var isExpanded: Bool { model.presentation == .expanded }
     private var shape: NotchShape {
-        isExpanded ? NotchShape(topRadius: 12, bottomRadius: NotchModel.cornerRadius) : NotchShape(topRadius: 6, bottomRadius: 12)
+        switch model.presentation {
+        case .expanded: NotchShape(topRadius: 12, bottomRadius: NotchModel.cornerRadius)
+        case .peek: NotchShape(topRadius: 10, bottomRadius: 30)
+        case .idle, .compact: NotchShape(topRadius: 6, bottomRadius: 12)
+        }
     }
 
     public var body: some View {
@@ -53,8 +60,8 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
 
     private func bodyAnimation(expanding: Animation) -> Animation {
         switch model.presentation {
-        case .expanded: resolved(expanding)
-        case .idle, .compact, .peek: resolved(Motion.collapse)
+        case .expanded, .peek: resolved(expanding)
+        case .idle, .compact: resolved(Motion.collapse)
         }
     }
 
@@ -105,10 +112,17 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
         switch model.presentation {
         case .idle:
             EmptyView()
-        case .compact, .peek:
+        case .compact:
             compact
                 .frame(width: model.compactWidth, height: model.compactHeight)
                 .transition(.notchCompact(reduceMotion: reduceMotion))
+        case .peek:
+            alert
+                .padding(.top, notchHeight)
+                .padding(.horizontal, NotchModel.sideMargin)
+                .padding(.bottom, 12)
+                .frame(width: model.alertSize.width, height: model.alertSize.height)
+                .transition(.notchExpanded(reduceMotion: reduceMotion))
         case .expanded:
             expanded
                 .padding(.top, notchHeight + NotchModel.topMargin)

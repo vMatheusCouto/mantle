@@ -23,6 +23,9 @@ struct SettingsView: View {
             Tab("Activities", systemImage: "app.badge") {
                 ActivitySettingsView(activities: activities, access: access)
             }
+            Tab("Integrations", systemImage: "puzzlepiece.extension") {
+                IntegrationSettingsView()
+            }
         }
         .frame(width: 480, height: 340)
     }

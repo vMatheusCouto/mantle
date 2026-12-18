@@ -43,6 +43,17 @@ public struct CompactActivityView: View {
     }
 }
 
+/// A short event from a module, such as a device that just connected.
+public struct AlertView: View {
+    let registry: ModuleRegistry
+
+    public init(registry: ModuleRegistry) { self.registry = registry }
+
+    public var body: some View {
+        if let module = registry.alertingModule { module.anyAlert.id(module.alertID) }
+    }
+}
+
 /// Content of the expanded panel.
 public struct ExpandedPanelView: View {
     let registry: ModuleRegistry

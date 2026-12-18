@@ -49,8 +49,16 @@ final class AudioOutputMonitor {
         return Device(
             id: id,
             name: name(of: id),
-            isHeadphones: transport == kAudioDeviceTransportTypeBluetooth || source == wiredHeadphones
+            isHeadphones: source == wiredHeadphones || (transport == kAudioDeviceTransportTypeBluetooth && !isSpeaker(id))
         )
+    }
+
+    /// Bluetooth speakers describe their output stream as one.
+    private static func isSpeaker(_ id: AudioDeviceID) -> Bool {
+        let streams = address(kAudioDevicePropertyStreams, scope: kAudioDevicePropertyScopeOutput)
+        guard let stream: AudioStreamID = read(id, streams, default: 0), stream != 0 else { return false }
+        let terminal: UInt32? = read(stream, address(kAudioStreamPropertyTerminalType), default: 0)
+        return terminal == kAudioStreamTerminalTypeSpeaker
     }
 
     private static func name(of id: AudioDeviceID) -> String {

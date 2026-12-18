@@ -47,6 +47,9 @@ public final class ModuleRegistry {
         return best?.module
     }
 
+    /// The module with a short expanded event to show, if any.
+    public var alertingModule: (any NotchModule)? { enabledModules.first { $0.alertID != nil } }
+
     /// The tab shown in the expanded panel. Follows the active module until
     /// the user picks another one.
     public var selectedModule: (any NotchModule)? {
@@ -102,5 +105,6 @@ public final class ModuleRegistry {
 extension NotchModule {
     public var anyCompactLeading: AnyView { AnyView(compactLeading) }
     public var anyCompactTrailing: AnyView { AnyView(compactTrailing) }
+    public var anyAlert: AnyView { AnyView(alert) }
     public var anyExpanded: AnyView { AnyView(expanded) }
 }

@@ -46,7 +46,8 @@ enum StatusEvent: Sendable, Equatable {
     case pluggedIn(level: Int)
     case unplugged(level: Int)
     case lowBattery(level: Int)
-    case audioOutput(name: String, isHeadphones: Bool)
+    case audioOutput(name: String)
+    case connected(Accessory)
 
     static let lowLevels = [20, 10, 5]
 

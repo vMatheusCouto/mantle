@@ -21,12 +21,25 @@ struct NotchStateMachineTests {
         #expect(machine.presentation == .compact)
     }
 
-    @Test func peekNeverInterruptsTheExpandedPanel() {
+    @Test func alertsNeverInterruptTheExpandedPanel() {
         var machine = NotchStateMachine()
         machine.handle(.open)
-        machine.handle(.peekBegan)
-        machine.handle(.peekEnded)
+        machine.handle(.alertChanged(isActive: true))
+        machine.handle(.alertChanged(isActive: false))
         #expect(machine.presentation == .expanded)
+    }
+
+    @Test func alertsReturnToTheActivityAndEndOnceOpened() {
+        var machine = NotchStateMachine()
+        machine.handle(.activityChanged(isActive: true))
+        machine.handle(.alertChanged(isActive: true))
+        #expect(machine.presentation == .peek)
+        machine.handle(.alertChanged(isActive: false))
+        #expect(machine.presentation == .compact)
+        machine.handle(.alertChanged(isActive: true))
+        machine.handle(.open)
+        machine.handle(.close)
+        #expect(machine.presentation == .compact)
     }
 }
 

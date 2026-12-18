@@ -3,20 +3,21 @@ import MantleCore
 import Observation
 import SwiftUI
 
-/// Announces power and audio output changes for a few seconds.
+/// Announces power, audio output and accessory changes for a few seconds.
 @MainActor
 @Observable
 public final class StatusModule: NotchModule {
     public let id = "status"
     public let title: LocalizedStringResource = "Status"
     public let symbolName = "bolt.fill"
-    static let displayTime: Duration = .seconds(4)
+    static let displayTime: Duration = .seconds(4.5)
 
     private(set) var event: StatusEvent?
     private(set) var battery: BatteryState?
     private(set) var audioOutput: String?
     @ObservationIgnored private var powerSource: CFRunLoopSource?
     @ObservationIgnored private let audio = AudioOutputMonitor()
+    @ObservationIgnored private let controllers = ControllerMonitor()
     @ObservationIgnored private var expiry: Task<Void, Never>?
 
     public init() {}
@@ -31,6 +32,15 @@ public final class StatusModule: NotchModule {
 
     public var compactLeading: some View { StatusIcon(event: event) }
     public var compactTrailing: some View { StatusValue(event: event) }
+    public var alertID: String? { accessory?.name }
+    @ViewBuilder public var alert: some View {
+        if let accessory { AccessoryAlert(accessory: accessory) }
+    }
+
+    private var accessory: Accessory? {
+        if case .connected(let accessory) = event { accessory } else { nil }
+    }
+
     public var expanded: some View { StatusPanel(battery: battery, audioOutput: audioOutput) }
 
     public func start() {
@@ -49,14 +59,20 @@ public final class StatusModule: NotchModule {
         }
         audio.start { [weak self] device in
             self?.audioOutput = device.name
-            self?.announce(.audioOutput(name: device.name, isHeadphones: device.isHeadphones))
+            self?.announce(
+                device.isHeadphones
+                    ? .connected(Accessory(kind: .headphones, name: device.name))
+                    : .audioOutput(name: device.name)
+            )
         }
+        controllers.start { [weak self] in self?.announce(.connected($0)) }
     }
 
     public func stop() {
         if let powerSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), powerSource, .commonModes) }
         powerSource = nil
         audio.stop()
+        controllers.stop()
         expiry?.cancel()
         event = nil
     }
@@ -70,6 +86,9 @@ public final class StatusModule: NotchModule {
 
     func announce(_ event: StatusEvent) {
         self.event = event
+        if let accessory {
+            AccessibilityNotification.Announcement(String(localized: "\(accessory.name) connected")).post()
+        }
         expiry?.cancel()
         expiry = Task { [weak self] in
             try? await Task.sleep(for: Self.displayTime)

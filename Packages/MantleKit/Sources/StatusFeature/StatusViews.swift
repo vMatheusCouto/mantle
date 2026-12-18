@@ -12,8 +12,10 @@ struct StatusIcon: View {
             Image(systemName: "powerplug").accessibilityLabel("On battery")
         case .lowBattery:
             Image(systemName: "battery.25percent").foregroundStyle(.red).accessibilityLabel("Low battery")
-        case .audioOutput(let name, let isHeadphones):
-            Image(systemName: isHeadphones ? "headphones" : "hifispeaker.fill").accessibilityLabel(name)
+        case .audioOutput(let name):
+            Image(systemName: "hifispeaker.fill").accessibilityLabel(name)
+        case .connected(let accessory):
+            Image(systemName: accessory.symbolName).accessibilityLabel(accessory.name)
         case nil:
             EmptyView()
         }
@@ -27,10 +29,33 @@ struct StatusValue: View {
         switch event {
         case .pluggedIn(let level), .unplugged(let level), .lowBattery(let level):
             Text(Double(level) / 100, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-        case .audioOutput:
+        case .audioOutput, .connected:
             Image(systemName: "checkmark").foregroundStyle(.green).accessibilityHidden(true)
         case nil:
             EmptyView()
+        }
+    }
+}
+
+/// Announces an accessory the way the system shows one nearby.
+struct AccessoryAlert: View {
+    let accessory: Accessory
+
+    var body: some View {
+        HStack(spacing: 12) {
+            AccessoryModelView(symbolName: accessory.symbolName).frame(width: 84, height: 76)
+            PanelHeading(Text(verbatim: accessory.name), detail: Text("Connected"))
+            if let battery = accessory.battery {
+                Gauge(value: Double(battery), in: 0...100) {
+                    Text("Battery")
+                } currentValueLabel: {
+                    Text(battery, format: .number)
+                }
+                .gaugeStyle(.accessoryCircularCapacity)
+                .tint(battery > 20 ? .green : .red)
+                .scaleEffect(0.62)
+                .frame(width: 40, height: 40)
+            }
         }
     }
 }

@@ -12,6 +12,8 @@ struct NotchRootView: View {
     var body: some View {
         NotchSurface(model: model) {
             CompactActivityView(registry: registry, model: model)
+        } alert: {
+            AlertView(registry: registry)
         } expanded: {
             ExpandedPanelView(registry: registry)
         } tabBar: {
@@ -32,6 +34,9 @@ struct NotchRootView: View {
         // Known before opening, so the panel opens at its final size.
         .onChange(of: registry.selectedModule?.id, initial: true) {
             model.adopt(registry.selectedModule)
+        }
+        .onChange(of: registry.alertingModule?.alertID) { _, id in
+            model.setHasAlert(id != nil)
         }
         .onChange(of: registry.activeModule != nil, initial: true) { _, isActive in
             model.setHasActivity(isActive)

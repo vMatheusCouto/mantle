@@ -36,7 +36,6 @@ public final class NotchModel {
     private var machine = NotchStateMachine()
     @ObservationIgnored public let settings: MantleSettings
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
-    @ObservationIgnored private var peekTask: Task<Void, Never>?
 
     public init(geometry: NotchGeometry, settings: MantleSettings) {
         self.geometry = geometry
@@ -55,7 +54,7 @@ public final class NotchModel {
         return switch presentation {
         case .idle: CGSize(width: notch.width + swell.width, height: notch.height + swell.height)
         case .compact: CGSize(width: compactWidth + swell.width, height: compactHeight + swell.height)
-        case .peek: CGSize(width: compactWidth, height: notch.height + 32)
+        case .peek: alertSize
         case .expanded: expandedSize
         }
     }
@@ -74,6 +73,12 @@ public final class NotchModel {
             width: max(CGFloat(settings.panelWidth), notch.width + 96),
             height: notch.height + Self.topMargin + contentHeight + Self.bottomMargin
         )
+    }
+
+    /// Final size of a short event.
+    public var alertSize: CGSize {
+        let notch = geometry.notchRect.size
+        return CGSize(width: max(350, notch.width + 96), height: notch.height + 88)
     }
 
     /// Answers the pointer before the notch opens.
@@ -119,14 +124,8 @@ public final class NotchModel {
         machine.handle(.activityChanged(isActive: isActive))
     }
 
-    public func peek(for duration: Duration = .seconds(2)) {
-        machine.handle(.peekBegan)
-        peekTask?.cancel()
-        peekTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
-            guard !Task.isCancelled else { return }
-            self?.machine.handle(.peekEnded)
-        }
+    public func setHasAlert(_ isActive: Bool) {
+        machine.handle(.alertChanged(isActive: isActive))
     }
 
     private func schedule(after delay: Duration, event: NotchStateMachine.Event) {

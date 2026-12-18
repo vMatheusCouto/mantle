@@ -19,6 +19,7 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     associatedtype CompactLeading: View
     associatedtype CompactTrailing: View
     associatedtype Expanded: View
+    associatedtype Alert: View = EmptyView
 
     var id: String { get }
     var title: LocalizedStringResource { get }
@@ -36,6 +37,11 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     @ViewBuilder var compactTrailing: CompactTrailing { get }
     @ViewBuilder var expanded: Expanded { get }
 
+    /// Non-nil while the module wants a short expanded event, shown without
+    /// tabs. The module decides when it ends. Must be observable.
+    var alertID: String? { get }
+    @ViewBuilder var alert: Alert { get }
+
     func start()
     func stop()
 }
@@ -43,4 +49,9 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
 extension NotchModule {
     public var contentHeight: CGFloat { 96 }
     public var hasCompact: Bool { true }
+    public var alertID: String? { nil }
+}
+
+extension NotchModule where Alert == EmptyView {
+    public var alert: EmptyView { EmptyView() }
 }

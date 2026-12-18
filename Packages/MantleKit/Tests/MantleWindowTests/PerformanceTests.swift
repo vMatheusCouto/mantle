@@ -1,7 +1,9 @@
 import AppKit
 import MantleCore
+import SwiftUI
 import Testing
 @testable import MantleWindow
+@testable import StatusFeature
 
 /// Run in release with `MANTLE_PERFORMANCE=1`; numbers from debug builds or a
 /// busy machine mean little, so these stay out of normal runs.
@@ -55,6 +57,37 @@ struct PerformanceTests {
         print("PERF \(result.frames) frames at \(result.rate.formatted(.number.precision(.fractionLength(0)))) Hz, dropped \(result.dropped), longest \((result.longest * 1000).formatted(.number.precision(.fractionLength(1)))) ms, CPU \(load.formatted(.percent.precision(.fractionLength(1))))")
         #expect(result.frames > 300)
         #expect(result.dropped == 0)
+    }
+
+    @Test func accessoryEventsOpenWithoutDroppingFrames() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let settings = MantleSettings(defaults: defaults)
+        let status = StatusModule()
+        let registry = ModuleRegistry(modules: [status], settings: settings)
+        let model = try NotchStage().model
+        let panel = NotchPanel(contentRect: NSRect(origin: .zero, size: NotchScreenCoordinator.canvasSize))
+        panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        panel.contentView = NSHostingView(rootView: NotchSurface(model: model) { EmptyView() } alert: {
+            AlertView(registry: registry)
+        } expanded: { EmptyView() } tabBar: { EmptyView() })
+        panel.orderFrontRegardless()
+        defer { panel.close() }
+        try await Task.sleep(for: .seconds(1))
+        for name in ["first", "second"] {
+            for (phase, length) in [("opening", 450), ("model", 2500)] {
+                let recorder = try #require(FrameRecorder(screen: .main))
+                if phase == "opening" {
+                    status.announce(.connected(Accessory(kind: .headphones, name: name)))
+                    model.setHasAlert(true)
+                }
+                try await Task.sleep(for: .milliseconds(length))
+                let result = recorder.stop()
+                print("PERF \(name) event, \(phase): \(result.frames) frames, dropped \(result.dropped), longest \((result.longest * 1000).formatted(.number.precision(.fractionLength(1)))) ms")
+                #expect(result.dropped == 0)
+            }
+            model.setHasAlert(false)
+            try await Task.sleep(for: .seconds(1))
+        }
     }
 }
 
