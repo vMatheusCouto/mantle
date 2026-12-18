@@ -63,7 +63,8 @@ public struct ModuleTabBar: View {
                 }
             }
             .padding(4)
-            .glassEffect(.clear.interactive(), in: .capsule)
+            // The tint keeps white symbols readable over bright windows.
+            .glassEffect(.clear.tint(.black.opacity(0.3)).interactive(), in: .capsule)
             .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: selected)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Modules")
