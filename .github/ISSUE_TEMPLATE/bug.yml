@@ -1,0 +1,66 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Remove names, file paths, calendar events and clipboard contents from text and screenshots.
+  - type: checkboxes
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues and did not find this one
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include what you expected instead. A screenshot or recording helps with visual problems.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the notch
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Notch window or animation
+        - Media
+        - Timer
+        - Calendar
+        - File dock
+        - Clipboard history
+        - Status changes
+        - Activities from other apps or MantleSDK
+        - Settings
+        - Installing or updating
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mantle version
+      description: A release version, or the commit if you built it yourself
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: macOS version and Mac model
+      placeholder: macOS 26.1, MacBook Air M3
+    validations:
+      required: true
+  - type: input
+    id: displays
+    attributes:
+      label: Displays
+      description: For window or animation problems, say which displays are connected and which have a notch

@@ -48,6 +48,10 @@ CODE_SIGN_IDENTITY = Apple Development
 | `Packages/MantleSDK` | Public SDK for other apps |
 | `Examples` | Sample app that uses the SDK |
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
 ## Versioning
 
 Mantle uses [CalVer](https://calver.org): `YYYY.MM.PATCH`.
