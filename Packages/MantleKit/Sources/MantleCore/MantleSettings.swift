@@ -20,6 +20,10 @@ public final class MantleSettings {
     }
     /// Module identifiers in the order chosen by the user. May be incomplete.
     public var moduleOrder: [String] { didSet { defaults.set(moduleOrder, forKey: Key.moduleOrder) } }
+    /// Modules that never show beside the closed notch.
+    public var compactHiddenModuleIDs: Set<String> {
+        didSet { defaults.set(compactHiddenModuleIDs.sorted(), forKey: Key.compactHiddenModuleIDs) }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -31,6 +35,7 @@ public final class MantleSettings {
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
         static let moduleOrder = "moduleOrder"
+        static let compactHiddenModuleIDs = "compactHiddenModuleIDs"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -41,6 +46,7 @@ public final class MantleSettings {
         progressiveBlur = defaults.bool(forKey: Key.progressiveBlur)
         blursBackground = defaults.bool(forKey: Key.blursBackground)
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
+        compactHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.compactHiddenModuleIDs) ?? ["calendar"])
         disabledModuleIDs = Set(defaults.stringArray(forKey: Key.disabledModuleIDs) ?? [])
     }
 }

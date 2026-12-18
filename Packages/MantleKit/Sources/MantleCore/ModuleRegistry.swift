@@ -39,7 +39,7 @@ public final class ModuleRegistry {
     /// Highest priority wins; ties go to the module listed first.
     public var activeModule: (any NotchModule)? {
         var best: (module: any NotchModule, priority: ActivityPriority)?
-        for module in enabledModules {
+        for module in enabledModules where showsCompact(module.id) {
             guard let priority = module.compactPriority else { continue }
             if let current = best, current.priority >= priority { continue }
             best = (module, priority)
@@ -55,6 +55,16 @@ public final class ModuleRegistry {
     }
 
     public func select(_ id: String?) { selection = id }
+
+    public func showsCompact(_ id: String) -> Bool { !settings.compactHiddenModuleIDs.contains(id) }
+
+    public func setShowsCompact(_ isShown: Bool, id: String) {
+        if isShown {
+            settings.compactHiddenModuleIDs.remove(id)
+        } else {
+            settings.compactHiddenModuleIDs.insert(id)
+        }
+    }
 
     public func setEnabled(_ isEnabled: Bool, id: String) {
         if isEnabled {

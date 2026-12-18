@@ -100,6 +100,24 @@ private struct ModuleSettingsView: View {
             } footer: {
                 Text("Drag to change the order of the modules in the notch.")
             }
+            Section("Show beside the closed notch") {
+                ForEach(registry.enabledModules.filter(\.hasCompact), id: \.id) { module in
+                    Toggle(isOn: showsCompact(module.id)) {
+                        Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private func showsCompact(_ id: String) -> Binding<Bool> {
+        Binding {
+            registry.showsCompact(id)
+        } set: {
+            registry.setShowsCompact($0, id: id)
         }
     }
 

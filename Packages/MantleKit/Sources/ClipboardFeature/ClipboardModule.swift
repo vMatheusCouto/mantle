@@ -20,6 +20,7 @@ public final class ClipboardModule: NotchModule {
 
     public init(pasteboard: NSPasteboard = .general) { self.pasteboard = pasteboard }
 
+    public let hasCompact = false
     public var compactLeading: some View { EmptyView() }
     public var compactTrailing: some View { EmptyView() }
     public var expanded: some View { ClipboardPanel(module: self) }

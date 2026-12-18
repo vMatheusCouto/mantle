@@ -29,6 +29,8 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
 
     /// Height the expanded view needs, without margins.
     var contentHeight: CGFloat { get }
+    /// Whether the module ever shows beside the closed notch.
+    var hasCompact: Bool { get }
 
     @ViewBuilder var compactLeading: CompactLeading { get }
     @ViewBuilder var compactTrailing: CompactTrailing { get }
@@ -40,4 +42,5 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
 
 extension NotchModule {
     public var contentHeight: CGFloat { 96 }
+    public var hasCompact: Bool { true }
 }

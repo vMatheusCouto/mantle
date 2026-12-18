@@ -56,6 +56,15 @@ struct ModuleRegistryTests {
         #expect(module.isRunning)
     }
 
+    @Test func hiddenCompactModulesStayInThePanel() throws {
+        let registry = try makeRegistry([StubModule(id: "a", priority: .normal)])
+        registry.setShowsCompact(false, id: "a")
+        #expect(registry.activeModule == nil)
+        #expect(registry.enabledModules.map(\.id) == ["a"])
+        registry.setShowsCompact(true, id: "a")
+        #expect(registry.activeModule?.id == "a")
+    }
+
     @Test func movedModulesKeepTheirOrderAndNewOnesComeLast() throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let modules = ["a", "b", "c"].map { StubModule(id: $0) }
