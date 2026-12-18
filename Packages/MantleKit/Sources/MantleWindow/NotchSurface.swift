@@ -58,6 +58,7 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
             Motion.resolved(isExpanded ? Motion.expand : Motion.collapse, reduceMotion: reduceMotion),
             value: model.presentation
         )
+        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.showsTabs)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
         // The panel never becomes key, so controls would otherwise look inactive.

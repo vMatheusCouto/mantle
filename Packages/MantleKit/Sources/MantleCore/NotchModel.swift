@@ -12,6 +12,13 @@ public final class NotchModel {
     /// Width added on each side of the notch while a compact activity shows.
     public var compactSlotWidth: CGFloat = 40
 
+    /// Height saved when the tabs are hidden.
+    static let tabsHeight: CGFloat = 32
+
+    /// Set from the selected module.
+    public var moduleShowsTabs = true { didSet { revealsTabs = false } }
+    private var revealsTabs = false
+
     private var machine = NotchStateMachine()
     @ObservationIgnored public let settings: MantleSettings
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
@@ -23,6 +30,10 @@ public final class NotchModel {
     }
 
     public var presentation: NotchPresentation { machine.presentation }
+    public var showsTabs: Bool { moduleShowsTabs || revealsTabs }
+
+    /// Brings up the tabs over a module that hides them, until it closes.
+    public func toggleTabs() { revealsTabs.toggle() }
 
     /// Size of the visible body, excluding the flared top corners.
     public var bodySize: CGSize {
@@ -33,7 +44,7 @@ public final class NotchModel {
         case .peek: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height + 32)
         case .expanded: CGSize(
             width: max(Self.expandedSize.width, notch.width + 96),
-            height: Self.expandedSize.height
+            height: Self.expandedSize.height - (showsTabs ? 0 : Self.tabsHeight)
         )
         }
     }
@@ -62,7 +73,7 @@ public final class NotchModel {
 
     public func close() {
         hoverTask?.cancel()
-        machine.handle(.close)
+        apply(.close)
     }
 
     public func setHasActivity(_ isActive: Bool) {
@@ -79,11 +90,16 @@ public final class NotchModel {
         }
     }
 
+    private func apply(_ event: NotchStateMachine.Event) {
+        machine.handle(event)
+        if event == .close { revealsTabs = false }
+    }
+
     private func schedule(after delay: Duration, event: NotchStateMachine.Event) {
         hoverTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            self?.machine.handle(event)
+            self?.apply(event)
         }
     }
 }

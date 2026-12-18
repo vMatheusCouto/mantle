@@ -69,6 +69,18 @@ struct NotchModelTests {
         #expect(model.presentation == .idle)
     }
 
+    @Test func revealedTabsHideAgainAfterClosing() throws {
+        let model = try makeModel(hoverDelay: 0)
+        model.moduleShowsTabs = false
+        model.open()
+        let height = model.bodySize.height
+        model.toggleTabs()
+        #expect(model.showsTabs)
+        #expect(model.bodySize.height == height + NotchModel.tabsHeight)
+        model.close()
+        #expect(!model.showsTabs)
+    }
+
     @Test func compactGrowsOnlyHorizontally() throws {
         let model = try makeModel(hoverDelay: 0)
         let idle = model.bodySize

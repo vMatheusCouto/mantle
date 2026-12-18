@@ -29,13 +29,17 @@ public struct CompactActivityView: View {
 /// Tab strip and content of the expanded panel.
 public struct ExpandedPanelView: View {
     let registry: ModuleRegistry
+    let model: NotchModel
 
-    public init(registry: ModuleRegistry) { self.registry = registry }
+    public init(registry: ModuleRegistry, model: NotchModel) {
+        self.registry = registry
+        self.model = model
+    }
 
     public var body: some View {
         let selected = registry.selectedModule
         VStack(spacing: 8) {
-            if registry.enabledModules.count > 1 {
+            if hasTabs, model.showsTabs {
                 Picker("Module", selection: selection) {
                     ForEach(registry.enabledModules, id: \.id) { module in
                         Image(systemName: module.symbolName)
@@ -48,6 +52,7 @@ public struct ExpandedPanelView: View {
                 .labelsHidden()
                 .controlSize(.regular)
                 .fixedSize()
+                .transition(.opacity)
             }
             if let selected {
                 selected.anyExpanded
@@ -57,7 +62,24 @@ public struct ExpandedPanelView: View {
                 ContentUnavailableView("No Modules Enabled", systemImage: "rectangle.topthird.inset.filled")
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if hasTabs, !model.moduleShowsTabs {
+                // Sits in the black area beside the hardware notch.
+                let height = model.geometry.notchRect.height
+                Button("Modules", systemImage: "square.grid.2x2", action: model.toggleTabs)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: height)
+                    .contentShape(.rect)
+                    .help("Show modules")
+                    .offset(y: -(height + 4))
+            }
+        }
     }
+
+    private var hasTabs: Bool { registry.enabledModules.count > 1 }
 
     private var selection: Binding<String?> {
         Binding { registry.selectedModule?.id } set: { registry.select($0) }

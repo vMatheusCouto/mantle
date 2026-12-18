@@ -27,10 +27,17 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     /// Non-nil while the module wants the compact notch. Must be observable.
     var compactPriority: ActivityPriority? { get }
 
+    /// Whether the expanded panel shows the module tabs above this module.
+    var showsTabs: Bool { get }
+
     @ViewBuilder var compactLeading: CompactLeading { get }
     @ViewBuilder var compactTrailing: CompactTrailing { get }
     @ViewBuilder var expanded: Expanded { get }
 
     func start()
     func stop()
+}
+
+extension NotchModule {
+    public var showsTabs: Bool { true }
 }

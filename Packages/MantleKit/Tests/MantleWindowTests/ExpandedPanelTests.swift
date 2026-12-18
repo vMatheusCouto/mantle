@@ -58,7 +58,7 @@ struct ExpandedPanelTests {
         // Behind the wallpaper: drawn by the window server, invisible to people.
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         let host = NSHostingView(rootView: NotchSurface(model: model) { EmptyView() } expanded: {
-            ExpandedPanelView(registry: registry)
+            ExpandedPanelView(registry: registry, model: model)
         })
         panel.contentView = host
         panel.orderFrontRegardless()
@@ -66,17 +66,24 @@ struct ExpandedPanelTests {
 
         for (index, module) in registry.modules.enumerated() {
             registry.select(module.id)
+            model.moduleShowsTabs = module.showsTabs
             try await Task.sleep(for: .milliseconds(500))
             let views = Self.descendants(of: host)
-            let tabs = try #require(views.compactMap { $0 as? NSSegmentedControl }.first)
-            #expect(tabs.segmentCount == registry.modules.count)
-            #expect(tabs.selectedSegment == index)
+            let tabs = views.compactMap { $0 as? NSSegmentedControl }.first
+            if module.showsTabs {
+                #expect(tabs?.segmentCount == registry.modules.count)
+                #expect(tabs?.selectedSegment == index)
+            } else {
+                #expect(tabs == nil)
+            }
             try capture(panel, named: "panel-\(module.id)")
         }
 
         // Glass needs something behind it, so this one sits above the wallpaper.
         settings.progressiveBlur = true
         registry.select(media.id)
+        model.moduleShowsTabs = media.showsTabs
+        model.toggleTabs()
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) + 1)
         panel.orderFrontRegardless()
         try await Task.sleep(for: .milliseconds(700))
