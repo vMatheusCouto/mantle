@@ -1,3 +1,4 @@
+import MantleDesign
 import MantleSDK
 import SwiftUI
 
@@ -34,22 +35,55 @@ struct ActivityPanel: View {
     let module: ActivityModule
 
     var body: some View {
-        if module.store.items.isEmpty {
-            ContentUnavailableView(
-                "No Activities",
-                systemImage: "app.badge",
-                description: Text("Activities from other apps appear here.")
-            )
+        let items = module.store.items
+        if items.isEmpty {
+            PanelMessage("No Activities", symbol: "app.badge.fill", detail: "Activities from other apps appear here.")
+        } else if items.count == 1, let item = items.first {
+            ActivityDetail(activity: item.activity) { module.dismiss(item.id) }
         } else {
             ScrollView {
-                LazyVStack(spacing: 10) {
-                    ForEach(module.store.items.reversed()) { item in
+                LazyVStack(spacing: 8) {
+                    ForEach(items.reversed()) { item in
                         ActivityRow(activity: item.activity) { module.dismiss(item.id) }
                     }
                 }
             }
             .scrollIndicators(.never)
+            .frame(height: PanelStyle.tileSize)
         }
+    }
+}
+
+private struct ActivityDetail: View {
+    let activity: Activity
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: PanelStyle.spacing) {
+            SymbolTile(activity.symbolName)
+            VStack(alignment: .leading, spacing: 0) {
+                PanelHeading(Text(verbatim: activity.title), detail: activity.subtitle.map { Text(verbatim: $0) })
+                Spacer(minLength: 0)
+                switch activity.progress {
+                case .determinate(let value):
+                    HStack(spacing: 8) {
+                        SlimBar(fraction: value)
+                        Text(value, format: .percent.precision(.fractionLength(0)))
+                            .font(PanelStyle.caption).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                case .indeterminate:
+                    ProgressView().progressViewStyle(.linear).tint(.white)
+                case .countdown:
+                    ActivityProgressView(progress: activity.progress)
+                        .font(.system(size: 28, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                case nil:
+                    EmptyView()
+                }
+                Spacer(minLength: 0)
+                GlyphButton("Dismiss", symbol: "xmark", size: 22, action: onDismiss).frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: PanelStyle.tileSize)
     }
 }
 
@@ -59,26 +93,16 @@ private struct ActivityRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: activity.symbolName).font(.title3).frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(activity.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                if let subtitle = activity.subtitle {
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                if case .determinate(let value) = activity.progress {
-                    ProgressView(value: value)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            switch activity.progress {
-            case .indeterminate, .countdown: ActivityProgressView(progress: activity.progress)
-            case .determinate, nil: EmptyView()
-            }
+            Image(systemName: activity.symbolName)
+                .font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 28)
+            PanelHeading(Text(verbatim: activity.title), detail: activity.subtitle.map { Text(verbatim: $0) })
+            ActivityProgressView(progress: activity.progress).font(PanelStyle.detail)
             Button("Dismiss", systemImage: "xmark", action: onDismiss)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
         }
+        .frame(minHeight: 34)
     }
 }

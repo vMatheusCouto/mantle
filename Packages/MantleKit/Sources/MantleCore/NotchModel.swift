@@ -5,21 +5,21 @@ import Observation
 @MainActor
 @Observable
 public final class NotchModel {
-    public static let expandedWidth: CGFloat = 400
-    public static let topMargin: CGFloat = 4
-    public static let bottomMargin: CGFloat = 20
-    public static let sideMargin: CGFloat = 20
-    public static let cornerRadius: CGFloat = 38
+    public nonisolated static let expandedWidth: CGFloat = 400
+    public nonisolated static let topMargin: CGFloat = 4
+    public nonisolated static let bottomMargin: CGFloat = 20
+    public nonisolated static let sideMargin: CGFloat = 20
+    public nonisolated static let cornerRadius: CGFloat = 38
     /// The tab bar floats this far below the open panel.
-    public static let tabBarSpacing: CGFloat = 10
-    public static let tabBarHeight: CGFloat = 40
+    public nonisolated static let tabBarSpacing: CGFloat = 10
+    public nonisolated static let tabBarHeight: CGFloat = 40
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
     /// Width added on each side of the notch while a compact activity shows.
     public var compactSlotWidth: CGFloat = 40
 
-    private var contentHeight: CGFloat = 112
+    private var contentHeight: CGFloat = 96
 
     private var machine = NotchStateMachine()
     @ObservationIgnored public let settings: MantleSettings
@@ -34,7 +34,7 @@ public final class NotchModel {
     public var presentation: NotchPresentation { machine.presentation }
     /// Sizes the expanded panel for the selected module.
     public func adopt(_ module: (any NotchModule)?) {
-        contentHeight = module?.contentHeight ?? 112
+        contentHeight = module?.contentHeight ?? 96
     }
 
     /// Size of the visible body, excluding the flared top corners.

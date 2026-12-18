@@ -13,7 +13,7 @@ public final class CalendarModule: NotchModule {
     public let title: LocalizedStringResource = "Calendar"
     public let symbolName = "calendar"
 
-    private(set) var access: Access = .notDetermined
+    var access: Access = .notDetermined
     private(set) var upcoming: CalendarEvent?
     private(set) var remaining: [CalendarEvent] = []
     @ObservationIgnored private var agenda = Agenda()
@@ -76,9 +76,18 @@ public final class CalendarModule: NotchModule {
             let end = Calendar.current.date(byAdding: .day, value: 2, to: start) ?? start.addingTimeInterval(172_800)
             let events = await store.events(from: start, to: end)
             guard !Task.isCancelled else { return }
-            agenda = Agenda(events: events)
-            update()
+            show(Agenda(events: events))
         }
+    }
+
+    func show(_ agenda: Agenda) {
+        self.agenda = agenda
+        update()
+    }
+
+    /// The event the panel gives most room.
+    var featured: CalendarEvent? {
+        upcoming ?? remaining.first { !$0.isAllDay } ?? remaining.first
     }
 
     /// Recomputes once, then sleeps until the next event boundary.

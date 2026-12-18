@@ -1,4 +1,5 @@
 import AppKit
+import MantleDesign
 import SwiftUI
 
 struct ClipboardPanel: View {
@@ -6,11 +7,7 @@ struct ClipboardPanel: View {
 
     var body: some View {
         if module.history.items.isEmpty {
-            ContentUnavailableView(
-                "Nothing Copied Yet",
-                systemImage: "doc.on.clipboard",
-                description: Text("Items you copy appear here until you quit Mantle.")
-            )
+            PanelMessage("Nothing Copied Yet", symbol: "doc.on.clipboard.fill", detail: "Copied items stay here until you quit Mantle.")
         } else {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
@@ -26,6 +23,8 @@ struct ClipboardPanel: View {
                 }
             }
             .scrollIndicators(.never)
+            .scrollClipDisabled()
+            .frame(height: PanelStyle.tileSize)
         }
     }
 }
@@ -37,18 +36,21 @@ private struct ClipboardCard: View {
     var body: some View {
         Button(action: action) {
             content
-                .frame(width: 104, height: 72, alignment: .topLeading)
+                .foregroundStyle(.white)
+                .padding(12)
+                .frame(width: 124, height: PanelStyle.tileSize, alignment: .topLeading)
                 .clipped()
+                .tileGlass(interactive: true)
+                .contentShape(.rect)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.roundedRectangle(radius: 14))
+        .buttonStyle(.plain)
         .accessibilityHint("Copies this item")
     }
 
     @ViewBuilder private var content: some View {
         switch item.content {
         case .text(let text):
-            Text(text.prefix(300)).font(.caption).lineLimit(5).multilineTextAlignment(.leading)
+            Text(text.prefix(300)).font(.system(size: 12)).lineLimit(4).multilineTextAlignment(.leading)
         case .files(let urls):
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: urls.count > 1 ? "doc.on.doc" : "doc").font(.title3)

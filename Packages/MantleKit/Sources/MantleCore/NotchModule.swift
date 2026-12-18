@@ -39,5 +39,5 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
 }
 
 extension NotchModule {
-    public var contentHeight: CGFloat { 112 }
+    public var contentHeight: CGFloat { 96 }
 }

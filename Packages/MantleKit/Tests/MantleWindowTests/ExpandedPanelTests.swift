@@ -1,7 +1,10 @@
 import AppKit
 import MantleCore
+import MantleSDK
 import SwiftUI
 import Testing
+@testable import ActivityFeature
+@testable import CalendarFeature
 @testable import ClipboardFeature
 @testable import MantleWindow
 @testable import MediaFeature
@@ -41,8 +44,19 @@ struct ExpandedPanelTests {
         status.start()
         defer { status.stop() }
 
+        let timer = TimerModule()
+        let calendar = CalendarModule()
+        calendar.access = .granted
+        calendar.show(Agenda(events: [
+            CalendarEvent(id: "1", title: "Design Review", start: .now + 600, end: .now + 2400, link: URL(string: "https://meet.google.com/a")),
+            CalendarEvent(id: "2", title: "Lunch With the Team", start: .now + 7200, end: .now + 10800, color: .init(red: 0.2, green: 0.6, blue: 1)),
+            CalendarEvent(id: "3", title: "Planning", start: .now + 14400, end: .now + 18000, color: .init(red: 0.3, green: 0.8, blue: 0.4)),
+        ]))
+        let activities = ActivityModule(defaults: defaults)
+        activities.publish(Activity(id: "a", title: "Building Project", subtitle: "Compiling 42 of 100 files", symbolName: "hammer.fill", progress: .determinate(0.42)), source: "test")
+
         let registry = ModuleRegistry(
-            modules: [media, TimerModule(), ShelfModule(defaults: defaults), clipboard, status],
+            modules: [media, timer, calendar, activities, ShelfModule(defaults: defaults), clipboard, status],
             settings: settings
         )
         let geometry = NotchGeometry(
@@ -57,11 +71,12 @@ struct ExpandedPanelTests {
         let panel = NotchPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 270))
         // Behind the wallpaper: drawn by the window server, invisible to people.
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        let backdrop = LinearGradient(colors: [.purple, .indigo, .pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
         let host = NSHostingView(rootView: NotchSurface(model: model) { EmptyView() } expanded: {
             ExpandedPanelView(registry: registry)
         } tabBar: {
             ModuleTabBar(registry: registry)
-        })
+        }.background(backdrop))
         panel.contentView = host
         panel.orderFrontRegardless()
         defer { panel.close() }
@@ -74,6 +89,11 @@ struct ExpandedPanelTests {
             #expect(model.hoverSize.height <= NotchScreenCoordinator.canvasSize.height)
             try capture(panel, named: "panel-\(module.id)")
         }
+
+        timer.begin(minutes: 5)
+        registry.select(timer.id)
+        try await Task.sleep(for: .milliseconds(500))
+        try capture(panel, named: "panel-timer-running")
 
         // Glass needs something behind it, so this one sits above the wallpaper.
         settings.progressiveBlur = true

@@ -1,3 +1,4 @@
+import MantleDesign
 import SwiftUI
 
 extension CalendarEvent.Color {
@@ -34,29 +35,45 @@ struct CalendarPanel: View {
     var body: some View {
         Group {
             switch module.access {
-            case .granted where module.remaining.isEmpty:
-                ContentUnavailableView("No Upcoming Events", systemImage: "calendar")
             case .granted:
-                if let event = module.upcoming ?? module.remaining.first(where: { !$0.isAllDay }) ?? module.remaining.first {
-                    let others = module.remaining.filter { $0.id != event.id }
-                    VStack(alignment: .leading, spacing: 10) {
-                        EventDetail(event: event).frame(height: others.isEmpty ? nil : 62)
-                        if !others.isEmpty { EventList(events: others) }
+                if let event = module.featured {
+                    HStack(spacing: PanelStyle.spacing) {
+                        DateTile(date: event.start)
+                        VStack(alignment: .leading, spacing: 0) {
+                            EventDetail(event: event)
+                            Spacer(minLength: 0)
+                            ForEach(module.remaining.filter { $0.id != event.id }.prefix(2)) { EventRow(event: $0) }
+                        }
                     }
+                    .frame(height: PanelStyle.tileSize)
+                } else {
+                    PanelMessage("No Upcoming Events", symbol: "calendar", detail: "You are free for the next two days.")
                 }
             case .notDetermined, .denied:
-                VStack(spacing: 8) {
-                    Text("See your next event in the notch").font(.headline)
-                    Text("Events stay on this Mac.").font(.caption).foregroundStyle(.secondary)
+                PanelMessage("See What Is Next", symbol: "calendar", detail: "Events stay on this Mac.") {
                     Button(module.access == .denied ? "Open System Settings" : "Allow Calendar Access") {
                         module.requestAccess()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { if module.access != .granted { module.refreshAccess() } }
+    }
+}
+
+private struct DateTile: View {
+    let date: Date
+
+    var body: some View {
+        VStack(spacing: -2) {
+            Text(date, format: .dateTime.weekday(.abbreviated)).font(PanelStyle.title).foregroundStyle(.red)
+            Text(date, format: .dateTime.day()).font(.system(size: 44, weight: .medium, design: .rounded)).foregroundStyle(.white)
+        }
+        .frame(width: PanelStyle.tileSize, height: PanelStyle.tileSize)
+        .tileGlass()
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -65,58 +82,39 @@ private struct EventDetail: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(event.title).font(.headline).lineLimit(1)
-                EventTime(event: event).font(.callout).foregroundStyle(.secondary)
-                if let location = event.location {
-                    Label(location, systemImage: "mappin.and.ellipse").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            Spacer(minLength: 8)
+        HStack(spacing: 8) {
+            Capsule().fill(event.color.swiftUI).frame(width: 4, height: 32)
+            PanelHeading(Text(event.title), detail: event.timeText)
             if let link = event.link {
-                Button("Join", systemImage: "video.fill") { openURL(link) }.buttonStyle(.glassProminent)
+                Button("Join") { openURL(link) }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(.green)
             }
         }
-        .padding(.leading, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .overlay(alignment: .leading) { Capsule().fill(event.color.swiftUI).frame(width: 4) }
     }
 }
 
-private struct EventTime: View {
+private struct EventRow: View {
     let event: CalendarEvent
 
     var body: some View {
-        if event.isAllDay {
-            Text("All day")
-        } else {
-            Text(event.start..<max(event.start, event.end), format: .interval.hour().minute())
+        HStack(spacing: 8) {
+            Capsule().fill(event.color.swiftUI).frame(width: 4, height: 12)
+            Text(event.title).foregroundStyle(.white)
+            Spacer(minLength: 8)
+            event.timeText.foregroundStyle(.secondary).monospacedDigit().layoutPriority(1)
         }
+        .font(.system(size: 12))
+        .lineLimit(1)
+        .frame(height: 19)
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct EventList: View {
-    let events: [CalendarEvent]
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 8) {
-                ForEach(events) { event in
-                    HStack(spacing: 8) {
-                        Circle().fill(event.color.swiftUI).frame(width: 6, height: 6)
-                        Text(event.title).lineLimit(1)
-                        Spacer(minLength: 8)
-                        if !Calendar.current.isDateInToday(event.start) {
-                            Text(event.start, format: .dateTime.weekday()).foregroundStyle(.secondary)
-                        }
-                        EventTime(event: event).foregroundStyle(.secondary).monospacedDigit()
-                    }
-                    .font(.caption)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-        .scrollIndicators(.never)
+extension CalendarEvent {
+    fileprivate var timeText: Text {
+        if isAllDay { return Text("All day") }
+        return Text(start..<max(start, end), format: .interval.hour().minute())
     }
 }

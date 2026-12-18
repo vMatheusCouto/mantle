@@ -12,6 +12,17 @@ struct Countdown: Sendable, Equatable {
     private(set) var phase: Phase = .idle
     private(set) var duration: TimeInterval = 0
 
+    /// Fraction of the time that has passed.
+    func progress(at now: Date) -> Double {
+        guard duration > 0 else { return 0 }
+        return switch phase {
+        case .idle: 0
+        case .running(let end): 1 - min(max(end.timeIntervalSince(now) / duration, 0), 1)
+        case .paused(let remaining): 1 - remaining / duration
+        case .finished: 1
+        }
+    }
+
     mutating func start(_ duration: TimeInterval, now: Date) {
         guard duration > 0 else { return }
         self.duration = duration

@@ -23,6 +23,15 @@ struct CountdownTests {
         #expect(countdown.phase == .finished)
     }
 
+    @Test func reportsProgress() {
+        var countdown = Countdown()
+        countdown.start(100, now: start)
+        #expect(countdown.progress(at: start.addingTimeInterval(25)) == 0.25)
+        countdown.pause(now: start.addingTimeInterval(50))
+        #expect(countdown.progress(at: start.addingTimeInterval(90)) == 0.5)
+        #expect(Countdown().progress(at: start) == 0)
+    }
+
     @Test func ignoresEmptyDurations() {
         var countdown = Countdown()
         countdown.start(0, now: start)

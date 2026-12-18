@@ -1,3 +1,4 @@
+import MantleDesign
 import SwiftUI
 
 struct StatusIcon: View {
@@ -51,7 +52,6 @@ struct StatusPanel: View {
                 StatusTile(title: "Sound Output", value: audioOutput, symbol: "hifispeaker.fill")
             }
         }
-        .frame(maxHeight: .infinity)
     }
 }
 
@@ -61,15 +61,14 @@ private struct StatusTile: View {
     let symbol: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol).font(.title3)
+        VStack(alignment: .leading, spacing: 0) {
+            Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(.white)
             Spacer(minLength: 0)
-            Text(value).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            PanelHeading(Text(value), detail: Text(title))
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: 92, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: PanelStyle.tileSize, maxHeight: PanelStyle.tileSize)
+        .tileGlass()
         .accessibilityElement(children: .combine)
     }
 }

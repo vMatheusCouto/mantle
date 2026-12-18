@@ -1,4 +1,5 @@
 import AppKit
+import MantleDesign
 import QuickLookThumbnailing
 import SwiftUI
 
@@ -7,11 +8,7 @@ struct ShelfPanel: View {
 
     var body: some View {
         if module.items.isEmpty {
-            ContentUnavailableView(
-                "Drop Files Here",
-                systemImage: "tray.and.arrow.down",
-                description: Text("Drag them out again when you need them.")
-            )
+            PanelMessage("Drop Files Here", symbol: "tray.and.arrow.down.fill", detail: "Drag them out again when you need them.")
         } else {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
@@ -33,6 +30,8 @@ struct ShelfPanel: View {
                 }
             }
             .scrollIndicators(.never)
+            .scrollClipDisabled()
+            .frame(height: PanelStyle.tileSize)
         }
     }
 }
@@ -52,13 +51,16 @@ private struct ShelfTile: View {
                 }
             }
             .scaledToFit()
-            .frame(width: 56, height: 56)
+            .frame(width: 48, height: 48)
             Text(item.url.lastPathComponent)
-                .font(.caption2)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
+                .font(PanelStyle.caption)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
-        .frame(width: 88, height: 92, alignment: .top)
+        .padding(8)
+        .frame(width: PanelStyle.tileSize, height: PanelStyle.tileSize)
+        .tileGlass(interactive: true)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .task(id: item.url) {

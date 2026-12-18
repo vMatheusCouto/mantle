@@ -47,40 +47,58 @@ struct TimerPanel: View {
     private let presets = [1, 5, 10, 25]
 
     var body: some View {
-        switch module.countdown.phase {
-        case .idle:
+        if module.countdown.phase == .idle {
             HStack(spacing: 8) {
                 ForEach(presets, id: \.self) { minutes in
                     Button { module.begin(minutes: minutes) } label: {
-                        VStack(spacing: 2) {
-                            Text(minutes, format: .number).font(.title2.weight(.semibold))
-                            Text("min").font(.caption).foregroundStyle(.secondary)
+                        VStack(spacing: 0) {
+                            Text(minutes, format: .number).font(.system(size: 30, weight: .semibold, design: .rounded))
+                            Text("min").font(PanelStyle.detail).foregroundStyle(.secondary)
                         }
-                        .frame(width: 44, height: 44)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: PanelStyle.tileSize)
+                        .tileGlass(interactive: true)
+                        .contentShape(.rect)
                     }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Start \(minutes) minute timer")
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .running, .paused, .finished:
-            HStack {
-                CountdownText(phase: module.countdown.phase)
-                    .font(.system(size: 38, weight: .medium, design: .rounded))
-                Spacer()
-                if module.countdown.phase != .finished {
-                    RoundButton(isPaused ? "Resume" : "Pause", symbol: isPaused ? "play.fill" : "pause.fill") {
-                        module.togglePause()
+        } else {
+            let isFinished = module.countdown.phase == .finished
+            HStack(spacing: PanelStyle.spacing) {
+                SymbolTile(isFinished ? "bell.fill" : "timer", tint: .orange)
+                VStack(spacing: 0) {
+                    HStack {
+                        PanelHeading(
+                            Text("Timer"),
+                            detail: Text(Duration.seconds(module.countdown.duration), format: .units(allowed: [.hours, .minutes], width: .abbreviated))
+                        )
+                        CountdownText(phase: module.countdown.phase)
+                            .font(.system(size: 28, weight: .semibold, design: .rounded))
+                            .fixedSize()
+                    }
+                    Spacer(minLength: 0)
+                    TimelineView(.animation(minimumInterval: 0.5, paused: !isRunning)) { context in
+                        SlimBar(fraction: module.countdown.progress(at: context.date), tint: .orange)
+                    }
+                    .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 22) {
+                        if !isFinished {
+                            GlyphButton(isRunning ? "Pause" : "Resume", symbol: isRunning ? "pause.fill" : "play.fill", size: 30) {
+                                module.togglePause()
+                            }
+                        }
+                        GlyphButton("Stop", symbol: "xmark", size: 22) { module.reset() }
                     }
                 }
-                RoundButton("Stop", symbol: "xmark") { module.reset() }
             }
-            .frame(maxHeight: .infinity)
+            .frame(height: PanelStyle.tileSize)
         }
     }
 
-    private var isPaused: Bool {
-        if case .paused = module.countdown.phase { true } else { false }
+    private var isRunning: Bool {
+        if case .running = module.countdown.phase { true } else { false }
     }
 }
