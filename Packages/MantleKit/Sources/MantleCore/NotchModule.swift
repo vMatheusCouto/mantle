@@ -16,19 +16,21 @@ public enum ActivityPriority: Int, Sendable, Comparable {
 /// never block the main actor; heavy work belongs in their own actors.
 @MainActor
 public protocol NotchModule: AnyObject, Identifiable where ID == String {
-    associatedtype Compact: View
+    associatedtype CompactLeading: View
+    associatedtype CompactTrailing: View
     associatedtype Expanded: View
 
     var id: String { get }
     var title: LocalizedStringResource { get }
     var symbolName: String { get }
 
-    /// Non-nil while the module wants a slot in the compact notch.
+    /// Non-nil while the module wants the compact notch. Must be observable.
     var compactPriority: ActivityPriority? { get }
 
-    @ViewBuilder func compactView() -> Compact
-    @ViewBuilder func expandedView() -> Expanded
+    @ViewBuilder var compactLeading: CompactLeading { get }
+    @ViewBuilder var compactTrailing: CompactTrailing { get }
+    @ViewBuilder var expanded: Expanded { get }
 
-    func start() async
-    func stop() async
+    func start()
+    func stop()
 }

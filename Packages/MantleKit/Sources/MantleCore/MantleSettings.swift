@@ -11,6 +11,9 @@ public final class MantleSettings {
     public var showsOnDisplaysWithoutNotch: Bool {
         didSet { defaults.set(showsOnDisplaysWithoutNotch, forKey: Key.showsOnDisplaysWithoutNotch) }
     }
+    public var disabledModuleIDs: Set<String> {
+        didSet { defaults.set(disabledModuleIDs.sorted(), forKey: Key.disabledModuleIDs) }
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -18,6 +21,7 @@ public final class MantleSettings {
         static let opensOnHover = "opensOnHover"
         static let hoverDelay = "hoverDelay"
         static let showsOnDisplaysWithoutNotch = "showsOnDisplaysWithoutNotch"
+        static let disabledModuleIDs = "disabledModuleIDs"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -25,5 +29,6 @@ public final class MantleSettings {
         opensOnHover = defaults.object(forKey: Key.opensOnHover) as? Bool ?? true
         hoverDelay = defaults.object(forKey: Key.hoverDelay) as? Double ?? 0.15
         showsOnDisplaysWithoutNotch = defaults.object(forKey: Key.showsOnDisplaysWithoutNotch) as? Bool ?? true
+        disabledModuleIDs = Set(defaults.stringArray(forKey: Key.disabledModuleIDs) ?? [])
     }
 }
