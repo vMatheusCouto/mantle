@@ -54,6 +54,7 @@ private struct ShelfTile: View {
             }
             .scaledToFit()
             .frame(width: 48, height: 48)
+            .accessibilityHidden(true)
             Text(item.url.lastPathComponent)
                 .font(PanelStyle.caption)
                 .foregroundStyle(.white)

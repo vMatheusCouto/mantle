@@ -63,6 +63,7 @@ private struct StatusTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(.white)
+                .accessibilityHidden(true)
             Spacer(minLength: 0)
             PanelHeading(Text(value), detail: Text(title))
         }

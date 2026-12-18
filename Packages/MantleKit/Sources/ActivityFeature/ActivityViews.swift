@@ -20,9 +20,10 @@ struct ActivityProgressView: View {
     var body: some View {
         switch progress {
         case .indeterminate:
-            ProgressView().controlSize(.small)
+            ProgressView().controlSize(.small).accessibilityLabel("Progress")
         case .determinate(let value):
             ProgressView(value: value).progressViewStyle(.circular).controlSize(.small).tint(.white)
+                .accessibilityLabel("Progress")
         case .countdown(let date):
             Text(timerInterval: min(.now, date)...date, countsDown: true).monospacedDigit().lineLimit(1)
         case nil:
@@ -72,7 +73,7 @@ private struct ActivityDetail: View {
                             .font(PanelStyle.caption).monospacedDigit().foregroundStyle(.secondary)
                     }
                 case .indeterminate:
-                    ProgressView().progressViewStyle(.linear).tint(.white)
+                    ProgressView().progressViewStyle(.linear).tint(.white).accessibilityLabel("Progress")
                 case .countdown:
                     ActivityProgressView(progress: activity.progress)
                         .font(.system(size: 28, weight: .semibold, design: .rounded)).foregroundStyle(.white)
@@ -95,6 +96,7 @@ private struct ActivityRow: View {
         HStack(spacing: 10) {
             Image(systemName: activity.symbolName)
                 .font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 28)
+                .accessibilityHidden(true)
             PanelHeading(Text(verbatim: activity.title), detail: activity.subtitle.map { Text(verbatim: $0) })
             ActivityProgressView(progress: activity.progress).font(PanelStyle.detail)
             Button("Dismiss", systemImage: "xmark", action: onDismiss)

@@ -9,9 +9,10 @@ struct NotchBackground: View {
     /// Share of the height taken by the hardware notch.
     let notchFraction: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let showsGlass = isGlass && !reduceTransparency
+        let showsGlass = isGlass && !reduceTransparency && contrast == .standard
         ZStack {
             if showsGlass {
                 Color.clear

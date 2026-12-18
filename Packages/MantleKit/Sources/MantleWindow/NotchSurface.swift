@@ -89,12 +89,17 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
             .clipShape(shape)
             .contentShape(shape)
             .onTapGesture { if !isExpanded { model.open() } }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Notch")
+            // Closed, it is one button that speaks the current activity.
+            .accessibilityElement(children: isExpanded ? .contain : .combine)
+            .accessibilityLabel("Notch", isEnabled: isExpanded || model.presentation == .idle)
+            .accessibilityAddTraits(isExpanded ? [] : .isButton)
+            .accessibilityAction { if !isExpanded { model.open() } }
+            .accessibilityAction(.escape) { model.close() }
             .accessibilityAction(named: isExpanded ? "Close" : "Open") {
                 if isExpanded { model.close() } else { model.open() }
             }
     }
+
     @ViewBuilder private var content: some View {
         let notchHeight = model.geometry.notchRect.height
         switch model.presentation {

@@ -69,6 +69,7 @@ public struct ExpandedPanelView: View {
 public struct ModuleTabBar: View {
     let registry: ModuleRegistry
     @Namespace private var selection
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(registry: ModuleRegistry) { self.registry = registry }
@@ -96,11 +97,11 @@ public struct ModuleTabBar: View {
             Image(systemName: module.symbolName)
                 .symbolVariant(.fill)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.white.opacity(isSelected ? 1 : 0.65))
+                .foregroundStyle(.white.opacity(isSelected || contrast == .increased ? 1 : 0.65))
                 .frame(width: 42, height: 32)
                 .background {
                     if isSelected {
-                        Capsule().fill(.white.opacity(0.22)).matchedGeometryEffect(id: "selection", in: selection)
+                        Capsule().fill(.white.opacity(contrast == .increased ? 0.4 : 0.22)).matchedGeometryEffect(id: "selection", in: selection)
                     }
                 }
                 .contentShape(.capsule)

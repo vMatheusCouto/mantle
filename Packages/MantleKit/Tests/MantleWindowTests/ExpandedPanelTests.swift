@@ -97,6 +97,7 @@ struct ExpandedPanelTests {
             #expect(registry.selectedModule?.id == module.id)
             #expect(model.hoverSize.height <= NotchScreenCoordinator.canvasSize.height)
             try capture(panel, named: "panel-\(module.id)")
+            expectSpokenNames(in: host, panel: module.id)
         }
 
         timer.begin(minutes: 5)

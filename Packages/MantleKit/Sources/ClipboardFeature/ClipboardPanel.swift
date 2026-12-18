@@ -53,7 +53,7 @@ private struct ClipboardCard: View {
             Text(text.prefix(300)).font(.system(size: 12)).lineLimit(4).multilineTextAlignment(.leading)
         case .files(let urls):
             VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: urls.count > 1 ? "doc.on.doc" : "doc").font(.title3)
+                Image(systemName: urls.count > 1 ? "doc.on.doc" : "doc").font(.title3).accessibilityHidden(true)
                 (urls.count > 1 ? Text("\(urls.count) files") : Text(verbatim: urls[0].lastPathComponent)).font(.caption)
             }
         case .image(let data):
@@ -72,6 +72,7 @@ private struct ClipboardThumbnail: View {
             if let image { Image(decorative: image, scale: 2).resizable().scaledToFit() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement()
         .accessibilityLabel("Image")
         .task { image = await Self.thumbnail(data) }
     }

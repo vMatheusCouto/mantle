@@ -131,6 +131,7 @@ public struct GlyphButton: View {
 /// Slim bar without a knob. Takes a fraction from 0 to 1.
 public struct SlimBar: View {
     private let fraction: Double
+    @Environment(\.colorSchemeContrast) private var contrast
     private let tint: Color
 
     public init(fraction: Double, tint: Color = .white.opacity(0.75)) {
@@ -141,7 +142,7 @@ public struct SlimBar: View {
     public var body: some View {
         GeometryReader { proxy in
             Rectangle()
-                .fill(.white.opacity(0.22))
+                .fill(.white.opacity(contrast == .increased ? 0.4 : 0.22))
                 .overlay(alignment: .leading) {
                     Rectangle().fill(tint).frame(width: proxy.size.width * min(max(fraction, 0), 1))
                 }
