@@ -1,14 +1,21 @@
 import AppKit
+import ClipboardFeature
 import MantleCore
 import MantleWindow
+import ShelfFeature
+import StatusFeature
 import TimerFeature
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = MantleSettings()
-    private(set) lazy var registry = ModuleRegistry(modules: [TimerModule()], settings: settings)
-    private lazy var coordinator = NotchScreenCoordinator(settings: settings) { [registry] model in
-        NotchRootView(model: model, registry: registry)
+    private let shelf = ShelfModule()
+    private(set) lazy var registry = ModuleRegistry(
+        modules: [TimerModule(), shelf, ClipboardModule(), StatusModule()],
+        settings: settings
+    )
+    private lazy var coordinator = NotchScreenCoordinator(settings: settings) { [registry, shelf] model in
+        NotchRootView(model: model, registry: registry, shelf: shelf)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

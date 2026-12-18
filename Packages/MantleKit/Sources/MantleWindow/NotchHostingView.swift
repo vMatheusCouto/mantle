@@ -52,7 +52,7 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
         if let hoverArea { removeTrackingArea(hoverArea) }
         let area = NSTrackingArea(
             rect: bodyRect,
-            options: [.mouseEnteredAndExited, .activeAlways],
+            options: [.mouseEnteredAndExited, .activeAlways, .enabledDuringMouseDrag],
             owner: self
         )
         addTrackingArea(area)
