@@ -15,6 +15,13 @@ struct ProgressiveBlurTests {
         for _ in 0..<200 where !view.isProgressive {
             try await Task.sleep(for: .milliseconds(10))
         }
-        #expect(view.isProgressive)
+        #expect(view.isProgressive, "layers: \(outline(view.layer)), visible: \(panel.occlusionState.contains(.visible)), screens: \(NSScreen.screens.count)")
+    }
+
+    /// Says what the system built instead when the expectation fails.
+    private func outline(_ layer: CALayer?) -> String {
+        guard let layer else { return "none" }
+        let children = (layer.sublayers ?? []).map { outline($0) }.joined(separator: ", ")
+        return NSStringFromClass(type(of: layer)) + (children.isEmpty ? "" : "(\(children))")
     }
 }
