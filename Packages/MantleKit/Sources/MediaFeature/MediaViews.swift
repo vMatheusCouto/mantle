@@ -4,21 +4,30 @@ import SwiftUI
 struct ArtworkView: View {
     let artwork: CGImage?
     let size: CGFloat
-    let cornerRadius: CGFloat
 
     var body: some View {
-        ZStack {
-            if let artwork {
-                Image(decorative: artwork, scale: 2).resizable().scaledToFill()
-            } else {
-                Rectangle().fill(.white.opacity(0.12))
-                Image(systemName: "music.note").font(.system(size: size * 0.45)).foregroundStyle(.secondary)
+        Color.white.opacity(artwork == nil ? 0.12 : 0)
+            .overlay {
+                if let artwork {
+                    Image(decorative: artwork, scale: 2).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "music.note").font(.system(size: size * 0.45)).foregroundStyle(.secondary)
+                }
             }
-        }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
-        .animation(Motion.content, value: artwork)
-        .accessibilityHidden(true)
+            .clipShape(ArtworkShape())
+            .notchShared("artwork")
+            .frame(width: size, height: size)
+            .animation(Motion.content, value: artwork)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Corners scale with the side, so they keep their look while artwork travels
+/// between the compact and expanded notch.
+private struct ArtworkShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let radius = min(rect.width, rect.height) * PanelStyle.tileRadius / PanelStyle.tileSize
+        return Path(roundedRect: rect, cornerRadius: radius, style: .continuous)
     }
 }
 
@@ -30,6 +39,7 @@ struct PlayingIndicator: View {
     var body: some View {
         WaveformView(isPlaying: isPlaying, tint: tint, height: height)
             .fixedSize()
+            .notchShared("waveform", properties: .position)
             .accessibilityElement()
             .accessibilityLabel(isPlaying ? "Playing" : "Paused")
     }
@@ -43,7 +53,7 @@ struct MediaPanel: View {
         if let state = module.state {
             HStack(spacing: PanelStyle.spacing) {
                 Button { module.openPlayer() } label: {
-                    ArtworkView(artwork: module.artwork, size: PanelStyle.tileSize, cornerRadius: PanelStyle.tileRadius)
+                    ArtworkView(artwork: module.artwork, size: PanelStyle.tileSize)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open player")

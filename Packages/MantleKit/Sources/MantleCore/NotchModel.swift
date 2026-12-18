@@ -20,6 +20,7 @@ public final class NotchModel {
     public var compactSlotWidth: CGFloat = 40
 
     private var contentHeight: CGFloat = 96
+    private var isPointerInside = false
 
     private var machine = NotchStateMachine()
     @ObservationIgnored public let settings: MantleSettings
@@ -41,15 +42,27 @@ public final class NotchModel {
     public var bodySize: CGSize {
         let notch = geometry.notchRect.size
         return switch presentation {
-        case .idle: notch
-        case .compact: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height)
-        case .peek: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height + 32)
-        case .expanded: CGSize(
+        case .idle: CGSize(width: notch.width + swell.width, height: notch.height + swell.height)
+        case .compact: CGSize(width: compactWidth + swell.width, height: notch.height + swell.height)
+        case .peek: CGSize(width: compactWidth, height: notch.height + 32)
+        case .expanded: expandedSize
+        }
+    }
+
+    public var compactWidth: CGFloat { geometry.notchRect.width + compactSlotWidth * 2 }
+
+    /// Final size of the open body. Content is laid out at this size from the
+    /// start, so it does not reflow while the notch grows around it.
+    public var expandedSize: CGSize {
+        let notch = geometry.notchRect.size
+        return CGSize(
             width: max(Self.expandedWidth, notch.width + 96),
             height: notch.height + Self.topMargin + contentHeight + Self.bottomMargin
         )
-        }
     }
+
+    /// Answers the pointer before the notch opens.
+    private var swell: CGSize { isPointerInside ? CGSize(width: 8, height: 3) : .zero }
 
     /// Area that keeps the notch open, including the tab bar and the gap above it.
     public var hoverSize: CGSize {
@@ -64,12 +77,14 @@ public final class NotchModel {
     }
 
     public func pointerEntered() {
+        isPointerInside = true
         hoverTask?.cancel()
         guard settings.opensOnHover, presentation != .expanded else { return }
         schedule(after: .seconds(settings.hoverDelay), event: .open)
     }
 
     public func pointerExited() {
+        isPointerInside = false
         hoverTask?.cancel()
         guard presentation == .expanded else { return }
         schedule(after: Self.closeDelay, event: .close)

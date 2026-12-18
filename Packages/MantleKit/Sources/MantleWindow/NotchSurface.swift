@@ -10,6 +10,7 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
     private let expanded: Expanded
     private let tabBar: TabBar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var shared
 
     public init(
         model: NotchModel,
@@ -30,57 +31,102 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
 
     public var body: some View {
         VStack(spacing: NotchModel.tabBarSpacing) {
-            surface
+            surface.zIndex(1)
             if isExpanded {
                 tabBar
                     .frame(height: NotchModel.tabBarHeight)
-                    .transition(reduceMotion ? AnyTransition.opacity : .opacity.combined(with: .scale(scale: 0.8, anchor: .top)))
+                    .transition(tabBarTransition)
             }
         }
-        .animation(
-            Motion.resolved(isExpanded ? Motion.expand : Motion.collapse, reduceMotion: reduceMotion),
-            value: model.presentation
-        )
-        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.bodySize)
+        .animation(resolved(isExpanded ? Motion.expandWidth : Motion.collapse), value: model.presentation)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
         // The panel never becomes key, so controls would otherwise look inactive.
         .environment(\.controlActiveState, .key)
+        .environment(\.notchNamespace, shared)
+    }
+
+    private func resolved(_ animation: Animation) -> Animation {
+        Motion.resolved(animation, reduceMotion: reduceMotion)
+    }
+
+    private func bodyAnimation(expanding: Animation) -> Animation {
+        switch model.presentation {
+        case .expanded: resolved(expanding)
+        case .idle, .compact, .peek: resolved(Motion.collapse)
+        }
+    }
+
+    /// Slides out from behind the body once it has opened.
+    private var tabBarTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let tucked = AnyTransition.offset(y: -20).combined(with: .scale(scale: 0.92, anchor: .top)).combined(with: .opacity)
+        return .asymmetric(
+            insertion: tucked.animation(Motion.expandHeight.delay(0.08)),
+            removal: tucked.animation(.smooth(duration: 0.14))
+        )
     }
 
     private var surface: some View {
         let size = model.bodySize
         let shape = shape
-        return ZStack(alignment: .top) {
-            NotchBackground(
-                shape: shape,
-                isGlass: isExpanded && model.settings.progressiveBlur,
-                notchFraction: model.geometry.notchRect.height / max(size.height, 1)
-            )
-            switch model.presentation {
-            case .idle:
-                EmptyView()
-            case .compact, .peek:
-                compact
-                    .frame(height: model.geometry.notchRect.height)
-                    .padding(.horizontal, shape.topRadius)
-                    .transition(.opacity)
-            case .expanded:
-                expanded
-                    .padding(.top, model.geometry.notchRect.height + NotchModel.topMargin)
-                    .padding(.horizontal, shape.topRadius + NotchModel.sideMargin)
-                    .padding(.bottom, NotchModel.bottomMargin)
-                    .transition(.opacity)
+        return Color.clear
+            .animation(bodyAnimation(expanding: Motion.expandWidth)) {
+                $0.modifier(AnimatedLength(axis: .horizontal, length: size.width + shape.topRadius * 2))
             }
+            .animation(bodyAnimation(expanding: Motion.expandHeight)) {
+                $0.modifier(AnimatedLength(axis: .vertical, length: size.height))
+            }
+            .background {
+                NotchBackground(
+                    shape: shape,
+                    isGlass: isExpanded && model.settings.progressiveBlur,
+                    notchFraction: model.geometry.notchRect.height / max(size.height, 1)
+                )
+            }
+            .overlay(alignment: .top) { content }
+            .clipShape(shape)
+            .contentShape(shape)
+            .onTapGesture { if !isExpanded { model.open() } }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Notch")
+            .accessibilityAction(named: isExpanded ? "Close" : "Open") {
+                if isExpanded { model.close() } else { model.open() }
+            }
+    }
+    @ViewBuilder private var content: some View {
+        let notchHeight = model.geometry.notchRect.height
+        switch model.presentation {
+        case .idle:
+            EmptyView()
+        case .compact, .peek:
+            compact
+                .frame(width: model.compactWidth, height: notchHeight)
+                .transition(.notchCompact(reduceMotion: reduceMotion))
+        case .expanded:
+            expanded
+                .padding(.top, notchHeight + NotchModel.topMargin)
+                .padding(.horizontal, NotchModel.sideMargin)
+                .padding(.bottom, NotchModel.bottomMargin)
+                .frame(width: model.expandedSize.width, height: model.expandedSize.height)
+                .transition(.notchExpanded(reduceMotion: reduceMotion))
         }
-        .frame(width: size.width + shape.topRadius * 2, height: size.height)
-        .clipShape(shape)
-        .contentShape(shape)
-        .onTapGesture { if !isExpanded { model.open() } }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Notch")
-        .accessibilityAction(named: isExpanded ? "Close" : "Open") {
-            if isExpanded { model.close() } else { model.open() }
-        }
+    }
+}
+
+/// Animates one side of a frame, so width and height can use different springs.
+private struct AnimatedLength: ViewModifier, Animatable {
+    let axis: Axis
+    var length: CGFloat
+
+    nonisolated var animatableData: CGFloat {
+        get { length }
+        set { length = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        // A spring may briefly undershoot.
+        let length = max(length, 0)
+        content.frame(width: axis == .horizontal ? length : nil, height: axis == .vertical ? length : nil)
     }
 }

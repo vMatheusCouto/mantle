@@ -6,6 +6,7 @@ import SwiftUI
 public struct CompactActivityView: View {
     let registry: ModuleRegistry
     let model: NotchModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(registry: ModuleRegistry, model: NotchModel) {
         self.registry = registry
@@ -13,35 +14,42 @@ public struct CompactActivityView: View {
     }
 
     public var body: some View {
-        if let module = registry.activeModule {
-            HStack(spacing: model.geometry.notchRect.width) {
-                module.anyCompactLeading.frame(width: model.compactSlotWidth)
-                module.anyCompactTrailing
-                    .minimumScaleFactor(0.7)
-                    .frame(width: model.compactSlotWidth)
+        ZStack {
+            if let module = registry.activeModule {
+                HStack(spacing: model.geometry.notchRect.width) {
+                    module.anyCompactLeading.frame(width: model.compactSlotWidth)
+                    module.anyCompactTrailing
+                        .minimumScaleFactor(0.7)
+                        .frame(width: model.compactSlotWidth)
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .id(module.id)
+                .transition(.notchSwap(reduceMotion: reduceMotion))
             }
-            .font(.system(size: 12, weight: .semibold))
-            .id(module.id)
-            .transition(.opacity)
         }
+        .animation(Motion.resolved(Motion.content, reduceMotion: reduceMotion), value: registry.activeModule?.id)
     }
 }
 
 /// Content of the expanded panel.
 public struct ExpandedPanelView: View {
     let registry: ModuleRegistry
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(registry: ModuleRegistry) { self.registry = registry }
 
     public var body: some View {
-        if let module = registry.selectedModule {
-            module.anyExpanded
-                .id(module.id)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .transition(.opacity)
-        } else {
-            ContentUnavailableView("No Modules Enabled", systemImage: "rectangle.topthird.inset.filled")
+        ZStack {
+            if let module = registry.selectedModule {
+                module.anyExpanded
+                    .id(module.id)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.notchSwap(reduceMotion: reduceMotion))
+            } else {
+                ContentUnavailableView("No Modules Enabled", systemImage: "rectangle.topthird.inset.filled")
+            }
         }
+        .animation(Motion.resolved(Motion.content, reduceMotion: reduceMotion), value: registry.selectedModule?.id)
     }
 }
 

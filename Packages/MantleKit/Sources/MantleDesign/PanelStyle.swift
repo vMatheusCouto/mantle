@@ -119,10 +119,11 @@ public struct GlyphButton: View {
                 .font(.system(size: size))
                 .foregroundStyle(.white)
                 .contentTransition(.symbolEffect(.replace))
+                .animation(Motion.content, value: symbol)
                 .frame(width: 40, height: 32)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
         .accessibilityLabel(title)
     }
 }

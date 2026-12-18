@@ -23,7 +23,7 @@ public final class MediaModule: NotchModule {
     public init(helper location: NowPlayingHelperLocation) { self.location = location }
 
     public var compactPriority: ActivityPriority? { state?.isPlaying == true ? .normal : nil }
-    public var compactLeading: some View { ArtworkView(artwork: artwork, size: 22, cornerRadius: 5) }
+    public var compactLeading: some View { ArtworkView(artwork: artwork, size: 22) }
     public var compactTrailing: some View { PlayingIndicator(isPlaying: state?.isPlaying ?? false, tint: tint) }
     public var expanded: some View { MediaPanel(module: self) }
 

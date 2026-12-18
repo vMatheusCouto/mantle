@@ -17,8 +17,9 @@ struct NotchBackground: View {
                 Color.clear
                     .glassEffect(.clear, in: shape)
                     .transition(.opacity)
-                LinearGradient(stops: fade, startPoint: .top, endPoint: .bottom)
             }
+            // Always present, so the top stays opaque while the glass fades.
+            LinearGradient(stops: fade, startPoint: .top, endPoint: .bottom)
             shape.fill(.black).opacity(showsGlass ? 0 : 1)
         }
     }
