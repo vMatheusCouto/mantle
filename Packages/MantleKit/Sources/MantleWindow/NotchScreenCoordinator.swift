@@ -97,6 +97,7 @@ public final class NotchScreenCoordinator {
     private func observeBackdrop(of model: NotchModel, id: CGDirectDisplayID) {
         let isShown = withObservationTracking {
             settings.blursBackground && model.presentation == .expanded
+                && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.displays[id]?.model === model else { return }

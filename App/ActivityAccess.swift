@@ -35,5 +35,8 @@ final class ActivityAccess {
         module.usesRelay = self.isOn
     }
 
+    /// Approval happens in System Settings, which sends no notification.
+    func refreshApproval() { needsApproval = isOn && service.status == .requiresApproval }
+
     func openSystemSettings() { SMAppService.openSystemSettingsLoginItems() }
 }

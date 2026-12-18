@@ -16,6 +16,8 @@ struct ShelfPanel: View {
                         ShelfTile(item: item)
                             .onDrag { NSItemProvider(object: item.url as NSURL) }
                             .onTapGesture(count: 2) { NSWorkspace.shared.open(item.url) }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction { NSWorkspace.shared.open(item.url) }
                             .contextMenu {
                                 Button("Open") { NSWorkspace.shared.open(item.url) }
                                 Button("Show in Finder") {

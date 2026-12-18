@@ -79,6 +79,10 @@ private struct ActivitySettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { access.refreshApproval() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            access.refreshApproval()
+        }
     }
 }
 

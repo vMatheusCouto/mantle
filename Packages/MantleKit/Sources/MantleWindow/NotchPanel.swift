@@ -2,11 +2,8 @@ import AppKit
 
 /// Borderless, non-activating panel that hosts the notch on one display.
 ///
-/// It never becomes key unless a module explicitly needs keyboard input, so
-/// the frontmost app keeps focus.
+/// It never becomes key, so the frontmost app keeps focus.
 public final class NotchPanel: NSPanel {
-    public var acceptsKeyboardInput = false
-
     public init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -33,6 +30,6 @@ public final class NotchPanel: NSPanel {
     @objc(_hasActiveAppearance) private func drawsAsActive() -> Bool { true }
     @objc(_hasKeyAppearance) private func drawsAsKey() -> Bool { true }
 
-    public override var canBecomeKey: Bool { acceptsKeyboardInput }
+    public override var canBecomeKey: Bool { false }
     public override var canBecomeMain: Bool { false }
 }
