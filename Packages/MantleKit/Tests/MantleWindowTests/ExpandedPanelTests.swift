@@ -71,7 +71,16 @@ struct ExpandedPanelTests {
         let panel = NotchPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 270))
         // Behind the wallpaper: drawn by the window server, invisible to people.
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
-        let backdrop = LinearGradient(colors: [.purple, .indigo, .pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+        let backdrop = Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
+            let colors: [Color] = [.blue, .purple, .orange, .white, .cyan, .red]
+            for index in 0..<24 {
+                var line = Path()
+                line.move(to: CGPoint(x: CGFloat(index) * 36, y: 0))
+                line.addLine(to: CGPoint(x: CGFloat(index) * 36 - 240, y: size.height))
+                context.stroke(line, with: .color(colors[index % colors.count]), lineWidth: 12)
+            }
+        }
         let host = NSHostingView(rootView: NotchSurface(model: model) { EmptyView() } expanded: {
             ExpandedPanelView(registry: registry)
         } tabBar: {

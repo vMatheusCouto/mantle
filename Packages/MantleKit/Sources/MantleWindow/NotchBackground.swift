@@ -29,9 +29,9 @@ struct NotchBackground: View {
         return [
             .init(color: .black, location: 0),
             .init(color: .black, location: start),
-            .init(color: .black.opacity(0.78), location: start + (1 - start) * 0.35),
-            .init(color: .black.opacity(0.48), location: start + (1 - start) * 0.7),
-            .init(color: .black.opacity(0.3), location: 1),
+            .init(color: .black.opacity(0.7), location: start + (1 - start) * 0.3),
+            .init(color: .black.opacity(0.25), location: start + (1 - start) * 0.65),
+            .init(color: .black.opacity(0), location: 1),
         ]
     }
 }
