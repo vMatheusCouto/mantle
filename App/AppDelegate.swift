@@ -1,4 +1,5 @@
 import AppKit
+import CalendarFeature
 import ClipboardFeature
 import MantleCore
 import MantleWindow
@@ -11,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = MantleSettings()
     private let shelf = ShelfModule()
     private(set) lazy var registry = ModuleRegistry(
-        modules: [TimerModule(), shelf, ClipboardModule(), StatusModule()],
+        modules: [TimerModule(), CalendarModule(), shelf, ClipboardModule(), StatusModule()],
         settings: settings
     )
     private lazy var coordinator = NotchScreenCoordinator(settings: settings) { [registry, shelf] model in
