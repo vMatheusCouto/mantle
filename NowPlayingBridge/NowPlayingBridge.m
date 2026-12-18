@@ -116,8 +116,12 @@ __attribute__((visibility("default"))) void mantle_now_playing_main(void) {
         if (!registerNotifications || !getInfo || !getPlaying || !getPID || !sendCommand || !setElapsed) exit(3);
 
         registerNotifications(dispatch_get_main_queue());
-        for (NSString *name in @[ @"InfoDidChange", @"ApplicationIsPlayingDidChange", @"ApplicationDidChange" ]) {
-            [NSNotificationCenter.defaultCenter addObserverForName:[@"kMRMediaRemoteNowPlaying" stringByAppendingString:name]
+        for (NSString *name in @[
+            @"kMRMediaRemoteNowPlayingInfoDidChangeNotification",
+            @"kMRMediaRemoteNowPlayingApplicationIsPlayingDidChangeNotification",
+            @"kMRMediaRemoteNowPlayingApplicationDidChangeNotification",
+        ]) {
+            [NSNotificationCenter.defaultCenter addObserverForName:name
                                                             object:nil
                                                              queue:nil
                                                         usingBlock:^(NSNotification *note) {
