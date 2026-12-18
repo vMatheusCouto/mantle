@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCalendarsFullAccessUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantle shows your upcoming events in the notch. Events stay on this Mac."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mantle mostra seus próximos eventos no notch. Os eventos ficam neste Mac."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

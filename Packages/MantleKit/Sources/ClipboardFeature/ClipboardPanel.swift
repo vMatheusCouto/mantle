@@ -54,7 +54,7 @@ private struct ClipboardCard: View {
         case .files(let urls):
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: urls.count > 1 ? "doc.on.doc" : "doc").font(.title3)
-                Text(urls.count > 1 ? "\(urls.count) files" : urls[0].lastPathComponent).font(.caption)
+                (urls.count > 1 ? Text("\(urls.count) files") : Text(verbatim: urls[0].lastPathComponent)).font(.caption)
             }
         case .image(let data):
             ClipboardThumbnail(data: data)
