@@ -6,7 +6,7 @@ import CoreGraphics
 /// Sits below the notch panel and never receives events. It is ordered out
 /// while the notch is closed, so it has no cost at rest.
 final class BackdropPanel: NSPanel {
-    static let size = CGSize(width: 760, height: 400)
+    static let size = CGSize(width: 640, height: 300)
 
     private var isShown = false
 
@@ -31,7 +31,7 @@ final class BackdropPanel: NSPanel {
         if let mask = Self.fadeMask(size: contentRect.size) {
             contentView = ProgressiveBlurView(
                 frame: NSRect(origin: .zero, size: contentRect.size),
-                radius: 24,
+                radius: 11,
                 mask: mask
             )
         }
