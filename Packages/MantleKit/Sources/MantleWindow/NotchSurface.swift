@@ -107,7 +107,7 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
             EmptyView()
         case .compact, .peek:
             compact
-                .frame(width: model.compactWidth, height: notchHeight)
+                .frame(width: model.compactWidth, height: model.compactHeight)
                 .transition(.notchCompact(reduceMotion: reduceMotion))
         case .expanded:
             expanded

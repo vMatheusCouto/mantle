@@ -80,7 +80,8 @@ struct NotchModelTests {
         let model = try makeModel(hoverDelay: 0)
         let idle = model.bodySize
         model.setHasActivity(true)
-        #expect(model.bodySize.height == idle.height)
+        // Reaches the bottom of the menu bar.
+        #expect(model.bodySize.height == idle.height + 1)
         #expect(model.bodySize.width == idle.width + model.compactSlotWidth * 2)
     }
 }

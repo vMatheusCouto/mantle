@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 struct ClipboardItem: Identifiable, Sendable, Equatable {
     enum Content: Sendable, Equatable {
@@ -7,8 +8,11 @@ struct ClipboardItem: Identifiable, Sendable, Equatable {
         case image(Data)
     }
 
+    enum Section: Sendable { case text, images, files }
+
     let id: UUID
     let content: Content
+    let section: Section
 
     var byteCount: Int {
         switch content {
@@ -21,6 +25,15 @@ struct ClipboardItem: Identifiable, Sendable, Equatable {
     init(id: UUID = UUID(), content: Content) {
         self.id = id
         self.content = content
+        section = switch content {
+        case .text: .text
+        case .image: .images
+        case .files(let urls): urls.allSatisfy(Self.isImage) ? .images : .files
+        }
+    }
+
+    private static func isImage(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) ?? false
     }
 }
 

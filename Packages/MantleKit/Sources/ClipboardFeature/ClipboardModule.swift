@@ -12,7 +12,18 @@ public final class ClipboardModule: NotchModule {
     public let symbolName = "doc.on.clipboard"
     public let compactPriority: ActivityPriority? = nil
 
+    static let sectionHeight: CGFloat = 24
+    static let sectionSpacing: CGFloat = 10
+    public let contentHeight = 96 + sectionHeight + sectionSpacing
+
     private(set) var history = ClipboardHistory()
+    var section = ClipboardItem.Section.text
+    var items: [ClipboardItem] { history.items.filter { $0.section == section } }
+    /// Other files are rare, so their section shows only when needed.
+    var sections: [ClipboardItem.Section] {
+        let hasFiles = section == .files || history.items.contains { $0.section == .files }
+        return hasFiles ? [.text, .images, .files] : [.text, .images]
+    }
     @ObservationIgnored private let pasteboard: NSPasteboard
     @ObservationIgnored private var changeCount = 0
     @ObservationIgnored private var polling: Task<Void, Never>?
@@ -67,7 +78,10 @@ public final class ClipboardModule: NotchModule {
     func captureIfChanged() {
         guard pasteboard.changeCount != changeCount else { return }
         changeCount = pasteboard.changeCount
-        if let content = PasteboardReader.read(pasteboard) { history.insert(content) }
+        guard let content = PasteboardReader.read(pasteboard) else { return }
+        history.insert(content)
+        // Opens on what was just copied.
+        if let latest = history.items.first { section = latest.section }
     }
 
     func copy(_ item: ClipboardItem) {

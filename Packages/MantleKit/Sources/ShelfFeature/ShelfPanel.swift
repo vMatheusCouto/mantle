@@ -1,6 +1,5 @@
 import AppKit
 import MantleDesign
-import QuickLookThumbnailing
 import SwiftUI
 
 struct ShelfPanel: View {
@@ -12,68 +11,55 @@ struct ShelfPanel: View {
         } else {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
-                    ForEach(module.items) { item in
-                        ShelfTile(item: item)
-                            .onDrag { NSItemProvider(object: item.url as NSURL) }
-                            .onTapGesture(count: 2) { NSWorkspace.shared.open(item.url) }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityAction { NSWorkspace.shared.open(item.url) }
-                            .contextMenu {
-                                Button("Open") { NSWorkspace.shared.open(item.url) }
-                                Button("Show in Finder") {
-                                    NSWorkspace.shared.activateFileViewerSelecting([item.url])
-                                }
-                                ShareLink(item: item.url)
-                                Divider()
-                                Button("Remove from File Dock") { module.remove(item) }
-                                Button("Remove All") { module.removeAll() }
-                            }
-                    }
+                    ForEach(module.items) { tile(for: $0) }
                 }
             }
             .scrollIndicators(.never)
             .scrollClipDisabled()
             .frame(height: PanelStyle.tileSize)
+            .onDisappear { module.selection.clear() }
         }
     }
-}
 
-private struct ShelfTile: View {
-    let item: ShelfItem
-    @State private var thumbnail: CGImage?
-    @Environment(\.displayScale) private var displayScale
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Group {
-                if let thumbnail {
-                    Image(decorative: thumbnail, scale: displayScale).resizable()
-                } else {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path)).resizable()
+    private func tile(for item: ShelfItem) -> some View {
+        let isSelected = module.selection.ids.contains(item.id)
+        return ThumbnailTile(.file(item.url), name: item.url.lastPathComponent)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: PanelStyle.tileRadius, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: 3)
                 }
             }
-            .scaledToFit()
-            .frame(width: 48, height: 48)
-            .accessibilityHidden(true)
-            Text(item.url.lastPathComponent)
-                .font(PanelStyle.caption)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .truncationMode(.middle)
-        }
-        .padding(8)
-        .frame(width: PanelStyle.tileSize, height: PanelStyle.tileSize)
-        .tileGlass(interactive: true)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-        .task(id: item.url) {
-            let request = QLThumbnailGenerator.Request(
-                fileAt: item.url,
-                size: CGSize(width: 56, height: 56),
-                scale: displayScale,
-                representationTypes: .thumbnail
-            )
-            thumbnail = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).cgImage
-        }
+            .overlay {
+                FileDragSource {
+                    if !module.selection.ids.contains(item.id) { module.click(item) }
+                    return module.targets(of: item).map(\.url)
+                } onClick: { modifiers, count in
+                    if count == 2 { open(item) } else {
+                        module.click(item, command: modifiers.contains(.command), shift: modifiers.contains(.shift))
+                    }
+                }
+            }
+            .contextMenu { menu(for: item) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { open(item) }
+            .accessibilityAction(named: isSelected ? "Deselect" : "Select") { module.click(item, command: true) }
+    }
+
+    @ViewBuilder private func menu(for item: ShelfItem) -> some View {
+        let targets = module.targets(of: item)
+        Button("Open") { open(item) }
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(targets.map(\.url)) }
+        ShareLink(items: targets.map(\.url))
+        Divider()
+        Button("Select All") { module.selectAll() }
+        Divider()
+        Button("Remove from File Dock") { module.remove(targets) }
+        Button("Remove All") { module.removeAll() }
+    }
+
+    private func open(_ item: ShelfItem) {
+        for target in module.targets(of: item) { NSWorkspace.shared.open(target.url) }
     }
 }

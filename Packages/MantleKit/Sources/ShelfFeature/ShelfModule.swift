@@ -18,6 +18,7 @@ public final class ShelfModule: NotchModule {
     public let symbolName = "tray"
 
     private(set) var items: [ShelfItem] = []
+    var selection = FileSelection()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var scopedIDs: Set<UUID> = []
     /// Files that cannot be found now, for example on a disconnected drive.
@@ -68,9 +69,23 @@ public final class ShelfModule: NotchModule {
         return true
     }
 
-    func remove(_ item: ShelfItem) {
-        endAccess(item)
-        items.removeAll { $0.id == item.id }
+    func click(_ item: ShelfItem, command: Bool = false, shift: Bool = false) {
+        selection.click(item.id, in: items.map(\.id), command: command, shift: shift)
+    }
+
+    func selectAll() { selection.selectAll(items.map(\.id)) }
+
+    /// What an action on an item applies to: the whole selection if the item
+    /// is part of it, otherwise only the item.
+    func targets(of item: ShelfItem) -> [ShelfItem] {
+        selection.ids.contains(item.id) ? items.filter { selection.ids.contains($0.id) } : [item]
+    }
+
+    func remove(_ removed: [ShelfItem]) {
+        removed.forEach(endAccess)
+        let ids = Set(removed.map(\.id))
+        items.removeAll { ids.contains($0.id) }
+        selection.remove(ids)
         save()
     }
 
@@ -78,6 +93,7 @@ public final class ShelfModule: NotchModule {
         items.forEach(endAccess)
         items = []
         missing = []
+        selection.clear()
         save()
     }
 

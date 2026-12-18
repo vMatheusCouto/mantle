@@ -54,11 +54,15 @@ public final class NotchModel {
         let notch = geometry.notchRect.size
         return switch presentation {
         case .idle: CGSize(width: notch.width + swell.width, height: notch.height + swell.height)
-        case .compact: CGSize(width: compactWidth + swell.width, height: notch.height + swell.height)
+        case .compact: CGSize(width: compactWidth + swell.width, height: compactHeight + swell.height)
         case .peek: CGSize(width: compactWidth, height: notch.height + 32)
         case .expanded: expandedSize
         }
     }
+
+    /// The menu bar ends one point below a hardware notch. Content beside the
+    /// notch lines up with the menu bar.
+    public var compactHeight: CGFloat { geometry.notchRect.height + (geometry.hasHardwareNotch ? 1 : 0) }
 
     public var compactWidth: CGFloat { geometry.notchRect.width + compactSlotWidth * 2 }
 

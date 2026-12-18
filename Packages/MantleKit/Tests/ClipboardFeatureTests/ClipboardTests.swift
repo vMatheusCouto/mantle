@@ -41,3 +41,27 @@ struct ClipboardTests {
         #expect(history.items.count == 1)
     }
 }
+
+@MainActor
+struct ClipboardSectionTests {
+    @Test func sectionsFollowWhatWasCopied() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let module = ClipboardModule(pasteboard: pasteboard)
+        func copy(_ object: any NSPasteboardWriting) {
+            pasteboard.clearContents()
+            pasteboard.writeObjects([object])
+            module.captureIfChanged()
+        }
+        copy("text" as NSString)
+        #expect(module.section == .text)
+        #expect(module.sections == [.text, .images])
+        copy(URL(filePath: "/tmp/photo.heic") as NSURL)
+        #expect(module.section == .images)
+        copy(URL(filePath: "/tmp/report.pdf") as NSURL)
+        #expect(module.section == .files)
+        #expect(module.sections == [.text, .images, .files])
+        module.section = .text
+        #expect(module.items.map(\.content) == [.text("text")])
+    }
+}
