@@ -30,4 +30,14 @@ struct ClipboardTests {
         module.captureIfChanged()
         #expect(module.history.items.count == 1)
     }
+
+    @Test func historyDropsTheOldestItemsToSaveMemory() {
+        var history = ClipboardHistory(limit: 10, maximumBytes: 100)
+        history.insert(.image(Data(repeating: 1, count: 60)))
+        history.insert(.image(Data(repeating: 2, count: 60)))
+        #expect(history.items.map(\.content) == [.image(Data(repeating: 2, count: 60))])
+        // One item larger than the limit is still worth keeping.
+        history.insert(.image(Data(repeating: 3, count: 200)))
+        #expect(history.items.count == 1)
+    }
 }
