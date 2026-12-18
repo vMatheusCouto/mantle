@@ -19,4 +19,22 @@ struct ShelfModuleTests {
         module.removeAll()
         #expect(module.compactPriority == nil)
     }
+
+    @Test func keepsFilesThatCannotBeFoundRightNow() throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let unreachable = Data("unreachable".utf8)
+        defaults.set([unreachable], forKey: "shelf.bookmarks")
+        let shelf = ShelfModule(defaults: defaults)
+        shelf.start()
+        #expect(shelf.items.isEmpty)
+
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(shelf.add([file]))
+        #expect((defaults.array(forKey: "shelf.bookmarks") as? [Data])?.contains(unreachable) == true)
+
+        shelf.removeAll()
+        #expect(defaults.array(forKey: "shelf.bookmarks")?.isEmpty == true)
+    }
 }

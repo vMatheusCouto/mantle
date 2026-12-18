@@ -20,6 +20,9 @@ public final class ShelfModule: NotchModule {
     private(set) var items: [ShelfItem] = []
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var scopedIDs: Set<UUID> = []
+    /// Files that cannot be found now, for example on a disconnected drive.
+    /// Kept so they return once the drive does.
+    @ObservationIgnored private var missing: [Data] = []
     private static let bookmarksKey = "shelf.bookmarks"
 
     public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
@@ -36,13 +39,17 @@ public final class ShelfModule: NotchModule {
 
     public func start() {
         let bookmarks = defaults.array(forKey: Self.bookmarksKey) as? [Data] ?? []
+        missing = []
         for bookmark in bookmarks {
             var isStale = false
             guard let url = try? URL(
                 resolvingBookmarkData: bookmark,
                 options: [.withSecurityScope, .withoutUI, .withoutMounting],
                 bookmarkDataIsStale: &isStale
-            ) else { continue }
+            ) else {
+                missing.append(bookmark)
+                continue
+            }
             append(url)
         }
     }
@@ -70,6 +77,7 @@ public final class ShelfModule: NotchModule {
     func removeAll() {
         items.forEach(endAccess)
         items = []
+        missing = []
         save()
     }
 
@@ -87,6 +95,6 @@ public final class ShelfModule: NotchModule {
 
     private func save() {
         let bookmarks = items.compactMap { try? $0.url.bookmarkData(options: .withSecurityScope) }
-        defaults.set(bookmarks, forKey: Self.bookmarksKey)
+        defaults.set(bookmarks + missing, forKey: Self.bookmarksKey)
     }
 }
