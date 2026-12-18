@@ -1,0 +1,8 @@
+{
+  "fill" : { "linear-gradient" : [ "display-p3:0.45000,0.36000,0.98000,1.00000", "display-p3:0.98000,0.45000,0.55000,1.00000" ] },
+  "groups" : [
+    { "layers" : [ { "glass" : true, "image-name" : "pill.svg", "name" : "pill" } ], "shadow" : { "kind" : "neutral", "opacity" : 0.4 }, "translucency" : { "enabled" : true, "value" : 0.6 } },
+    { "layers" : [ { "glass" : true, "image-name" : "notch.svg", "name" : "notch" } ], "shadow" : { "kind" : "neutral", "opacity" : 0.5 }, "translucency" : { "enabled" : false, "value" : 0.5 } }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}
