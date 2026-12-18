@@ -56,6 +56,17 @@ struct ModuleRegistryTests {
         #expect(module.isRunning)
     }
 
+    @Test func movedModulesKeepTheirOrderAndNewOnesComeLast() throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let modules = ["a", "b", "c"].map { StubModule(id: $0) }
+        let registry = ModuleRegistry(modules: modules, settings: MantleSettings(defaults: defaults))
+        registry.moveModules(from: IndexSet(integer: 2), to: 0)
+        #expect(registry.enabledModules.map(\.id) == ["c", "a", "b"])
+
+        let updated = ModuleRegistry(modules: [StubModule(id: "new")] + modules, settings: MantleSettings(defaults: defaults))
+        #expect(updated.orderedModules.map(\.id) == ["c", "a", "b", "new"])
+    }
+
     @Test func selectionFollowsTheActiveModuleUntilPicked() throws {
         let registry = try makeRegistry([StubModule(id: "a"), StubModule(id: "b", priority: .normal)])
         #expect(registry.selectedModule?.id == "b")

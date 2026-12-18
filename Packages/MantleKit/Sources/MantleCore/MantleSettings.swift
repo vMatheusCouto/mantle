@@ -18,6 +18,8 @@ public final class MantleSettings {
     public var disabledModuleIDs: Set<String> {
         didSet { defaults.set(disabledModuleIDs.sorted(), forKey: Key.disabledModuleIDs) }
     }
+    /// Module identifiers in the order chosen by the user. May be incomplete.
+    public var moduleOrder: [String] { didSet { defaults.set(moduleOrder, forKey: Key.moduleOrder) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -28,6 +30,7 @@ public final class MantleSettings {
         static let progressiveBlur = "progressiveBlur"
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
+        static let moduleOrder = "moduleOrder"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -37,6 +40,7 @@ public final class MantleSettings {
         showsOnDisplaysWithoutNotch = defaults.object(forKey: Key.showsOnDisplaysWithoutNotch) as? Bool ?? true
         progressiveBlur = defaults.bool(forKey: Key.progressiveBlur)
         blursBackground = defaults.bool(forKey: Key.blursBackground)
+        moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
         disabledModuleIDs = Set(defaults.stringArray(forKey: Key.disabledModuleIDs) ?? [])
     }
 }

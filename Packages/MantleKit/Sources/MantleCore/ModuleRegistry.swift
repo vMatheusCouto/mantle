@@ -16,11 +16,27 @@ public final class ModuleRegistry {
         self.settings = settings
     }
 
-    public var enabledModules: [any NotchModule] {
-        modules.filter { !settings.disabledModuleIDs.contains($0.id) }
+    /// Every module in the user's order. Modules they never moved come last.
+    public var orderedModules: [any NotchModule] {
+        let order = settings.moduleOrder
+        guard !order.isEmpty else { return modules }
+        let ranked = modules.enumerated().map { offset, module in
+            (module: module, rank: order.firstIndex(of: module.id) ?? order.count + offset)
+        }
+        return ranked.sorted { $0.rank < $1.rank }.map(\.module)
     }
 
-    /// Highest priority wins; ties go to the module registered first.
+    public func moveModules(from source: IndexSet, to destination: Int) {
+        var ids = orderedModules.map(\.id)
+        ids.move(fromOffsets: source, toOffset: destination)
+        settings.moduleOrder = ids
+    }
+
+    public var enabledModules: [any NotchModule] {
+        orderedModules.filter { !settings.disabledModuleIDs.contains($0.id) }
+    }
+
+    /// Highest priority wins; ties go to the module listed first.
     public var activeModule: (any NotchModule)? {
         var best: (module: any NotchModule, priority: ActivityPriority)?
         for module in enabledModules {

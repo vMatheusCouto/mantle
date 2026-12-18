@@ -39,7 +39,7 @@ private struct AppearanceSettingsView: View {
             }
             Toggle(isOn: $settings.blursBackground) {
                 Text("Blur desktop around the notch")
-                Text("The blur fades away with distance while the notch is open.")
+                Text("Softens the menu bar while the notch is open.")
             }
         }
         .formStyle(.grouped)
@@ -86,14 +86,21 @@ private struct ModuleSettingsView: View {
     let registry: ModuleRegistry
 
     var body: some View {
-        Form {
-            ForEach(registry.modules, id: \.id) { module in
-                Toggle(isOn: isEnabled(module.id)) {
-                    Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
+        List {
+            Section {
+                ForEach(registry.orderedModules, id: \.id) { module in
+                    Toggle(isOn: isEnabled(module.id)) {
+                        Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                 }
+                .onMove { registry.moveModules(from: $0, to: $1) }
+            } footer: {
+                Text("Drag to change the order of the modules in the notch.")
             }
         }
-        .formStyle(.grouped)
     }
 
     private func isEnabled(_ id: String) -> Binding<Bool> {
