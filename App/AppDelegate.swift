@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let shelf = ShelfModule()
     private let timer = TimerModule()
     let activities = ActivityModule()
+    var openSettings: () -> Void = {}
     private(set) lazy var activityAccess = ActivityAccess(module: activities)
     private(set) lazy var registry = ModuleRegistry(
         modules: Self.mediaModules + [
@@ -23,8 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ],
         settings: settings
     )
-    private lazy var coordinator = NotchScreenCoordinator(settings: settings) { [registry, shelf] model in
-        NotchRootView(model: model, registry: registry, shelf: shelf)
+    private lazy var coordinator = NotchScreenCoordinator(settings: settings) { [registry, shelf, weak self] model in
+        NotchRootView(model: model, registry: registry, shelf: shelf) { self?.openSettings() }
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -34,7 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        urls.forEach { activities.open($0) }
+        for url in urls {
+            if url.scheme == "mantle", url.host() == "settings" { openSettings() } else { activities.open(url) }
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

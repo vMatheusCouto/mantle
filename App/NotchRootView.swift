@@ -7,6 +7,7 @@ struct NotchRootView: View {
     let model: NotchModel
     let registry: ModuleRegistry
     let shelf: ShelfModule
+    let openSettings: () -> Void
 
     var body: some View {
         NotchSurface(model: model) {
@@ -15,6 +16,11 @@ struct NotchRootView: View {
             ExpandedPanelView(registry: registry)
         } tabBar: {
             ModuleTabBar(registry: registry)
+        }
+        .contextMenu {
+            Button("Settings…", action: openSettings)
+            Divider()
+            Button("Quit Mantle") { NSApp.terminate(nil) }
         }
         .dropDestination(for: URL.self) { urls, _ in
             acceptsFiles && shelf.add(urls)

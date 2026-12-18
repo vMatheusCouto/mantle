@@ -114,6 +114,8 @@ mantle://activity/post?id=build&title=Building&symbol=hammer.fill&progress=0.4
 mantle://activity/end?id=build
 ```
 
+`mantle://settings` opens Mantle's settings.
+
 `post` also accepts `subtitle` and `countdown` in seconds. Use `progress=indeterminate` when there is nothing to measure.
 
 ## Shortcuts
