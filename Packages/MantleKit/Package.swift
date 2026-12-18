@@ -8,7 +8,11 @@ let package = Package(
         .library(name: "MantleCore", targets: ["MantleCore"]),
         .library(name: "MantleDesign", targets: ["MantleDesign"]),
         .library(name: "MantleWindow", targets: ["MantleWindow"]),
-        .library(name: "MantleFeatures", targets: ["TimerFeature", "ShelfFeature", "ClipboardFeature", "StatusFeature", "CalendarFeature", "MediaFeature"]),
+        .library(name: "MantleFeatures", targets: ["TimerFeature", "ShelfFeature", "ClipboardFeature", "StatusFeature", "CalendarFeature", "MediaFeature", "ActivityFeature"]),
+        .library(name: "MantleRelay", targets: ["MantleRelay"]),
+    ],
+    dependencies: [
+        .package(path: "../MantleSDK"),
     ],
     targets: [
         .target(name: "MantleCore"),
@@ -20,6 +24,8 @@ let package = Package(
         .target(name: "StatusFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "CalendarFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "MediaFeature", dependencies: ["MantleCore", "MantleDesign"]),
+        .target(name: "MantleRelay", dependencies: [.product(name: "MantleSDK", package: "MantleSDK")]),
+        .target(name: "ActivityFeature", dependencies: ["MantleCore", "MantleDesign", .product(name: "MantleSDK", package: "MantleSDK")]),
         .testTarget(name: "MantleCoreTests", dependencies: ["MantleCore"]),
         .testTarget(name: "MantleWindowTests", dependencies: ["MantleWindow", "TimerFeature", "ShelfFeature", "ClipboardFeature", "StatusFeature", "MediaFeature"]),
         .testTarget(name: "TimerFeatureTests", dependencies: ["TimerFeature"]),
@@ -28,6 +34,8 @@ let package = Package(
         .testTarget(name: "StatusFeatureTests", dependencies: ["StatusFeature"]),
         .testTarget(name: "CalendarFeatureTests", dependencies: ["CalendarFeature"]),
         .testTarget(name: "MediaFeatureTests", dependencies: ["MediaFeature"]),
+        .testTarget(name: "MantleRelayTests", dependencies: ["MantleRelay"]),
+        .testTarget(name: "ActivityFeatureTests", dependencies: ["ActivityFeature"]),
     ],
     swiftLanguageModes: [.v6]
 )
