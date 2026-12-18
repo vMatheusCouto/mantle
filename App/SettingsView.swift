@@ -1,3 +1,4 @@
+import ActivityFeature
 import MantleCore
 import ServiceManagement
 import SwiftUI
@@ -5,6 +6,8 @@ import SwiftUI
 struct SettingsView: View {
     let settings: MantleSettings
     let registry: ModuleRegistry
+    let activities: ActivityModule
+    let access: ActivityAccess
 
     var body: some View {
         TabView {
@@ -16,6 +19,9 @@ struct SettingsView: View {
             }
             Tab("Modules", systemImage: "square.grid.2x2") {
                 ModuleSettingsView(registry: registry)
+            }
+            Tab("Activities", systemImage: "app.badge") {
+                ActivitySettingsView(activities: activities, access: access)
             }
         }
         .frame(width: 480, height: 340)
@@ -34,6 +40,42 @@ private struct AppearanceSettingsView: View {
             Toggle(isOn: $settings.blursBackground) {
                 Text("Blur desktop around the notch")
                 Text("The blur fades away with distance while the notch is open.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct ActivitySettingsView: View {
+    let activities: ActivityModule
+    let access: ActivityAccess
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: Binding { access.isOn } set: { isOn in Task { await access.set(isOn) } }) {
+                    Text("Allow other apps to show activities")
+                    Text("Adds a background item that receives activities and passes them to Mantle.")
+                }
+                if access.needsApproval {
+                    LabeledContent("Allow Mantle in Login Items to finish.") {
+                        Button("Open System Settings") { access.openSystemSettings() }
+                    }
+                }
+                if let error = access.error {
+                    Text(error).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            if !activities.knownSources.isEmpty {
+                Section("Apps") {
+                    ForEach(activities.knownSources, id: \.self) { source in
+                        Toggle(source, isOn: Binding {
+                            !activities.blockedSources.contains(source)
+                        } set: {
+                            activities.setBlocked(!$0, source: source)
+                        })
+                    }
+                }
             }
         }
         .formStyle(.grouped)

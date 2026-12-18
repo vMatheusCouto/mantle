@@ -17,6 +17,9 @@ public final class ActivityModule: NotchModule {
     public private(set) var knownSources: [String]
     public private(set) var blockedSources: Set<String>
     @ObservationIgnored private let defaults: UserDefaults
+    /// Whether to receive activities from other processes.
+    @ObservationIgnored public var usesRelay = false { didSet { if isStarted { syncHost() } } }
+    @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var host: HostConnection?
     @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private let makeConnection: @MainActor () -> NSXPCConnection
@@ -51,6 +54,16 @@ public final class ActivityModule: NotchModule {
     public var expanded: some View { ActivityPanel(module: self) }
 
     public func start() {
+        isStarted = true
+        syncHost()
+    }
+
+    private func syncHost() {
+        guard usesRelay else {
+            host?.stop()
+            host = nil
+            return
+        }
         guard host == nil else { return }
         let host = HostConnection(makeConnection: makeConnection) { [weak self] data, source in
             guard let self else { return MantleService.notRunning }
@@ -66,6 +79,7 @@ public final class ActivityModule: NotchModule {
     }
 
     public func stop() {
+        isStarted = false
         host?.stop()
         host = nil
         store.removeAll()

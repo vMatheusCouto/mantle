@@ -14,7 +14,7 @@ struct MantleApp: App {
         }
 
         Settings {
-            SettingsView(settings: appDelegate.settings, registry: appDelegate.registry)
+            SettingsView(settings: appDelegate.settings, registry: appDelegate.registry, activities: appDelegate.activities, access: appDelegate.activityAccess)
         }
     }
 }

@@ -21,6 +21,11 @@ struct RelayTests {
         }
     }
 
+    @Test func releaseBuildsPinTheTeam() {
+        #expect(!ActivityRelay.hostRequirement(team: nil).contains("subject.OU"))
+        #expect(ActivityRelay.hostRequirement(team: "ABCDE12345").hasSuffix("certificate leaf[subject.OU] = \"ABCDE12345\""))
+    }
+
     @Test func forwardsToTheAttachedAppOnly() async throws {
         let clients = NSXPCListener.anonymous()
         let hosts = NSXPCListener.anonymous()

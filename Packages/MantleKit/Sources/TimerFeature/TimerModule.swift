@@ -30,7 +30,7 @@ public final class TimerModule: NotchModule {
     public func start() {}
     public func stop() { reset() }
 
-    func begin(minutes: Int) {
+    public func begin(minutes: Int) {
         countdown.start(TimeInterval(minutes * 60), now: .now)
         scheduleCompletion()
     }
