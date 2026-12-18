@@ -14,7 +14,7 @@ struct MantleApp: App {
         }
 
         Settings {
-            SettingsView()
+            SettingsView(settings: appDelegate.settings)
         }
     }
 }

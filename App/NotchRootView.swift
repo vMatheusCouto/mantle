@@ -1,15 +1,15 @@
 import MantleCore
-import MantleDesign
+import MantleWindow
 import SwiftUI
 
 struct NotchRootView: View {
-    let geometry: NotchGeometry
+    let model: NotchModel
 
     var body: some View {
-        NotchShape()
-            .fill(.black)
-            .frame(width: geometry.notchRect.width, height: geometry.notchRect.height)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .allowsHitTesting(false)
+        NotchSurface(model: model) {
+            EmptyView()
+        } expanded: {
+            ContentUnavailableView("No Activities", systemImage: "rectangle.topthird.inset.filled")
+        }
     }
 }

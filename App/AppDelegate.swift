@@ -1,10 +1,12 @@
 import AppKit
+import MantleCore
 import MantleWindow
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private lazy var coordinator = NotchScreenCoordinator { screen in
-        NotchRootView(geometry: screen.notchGeometry)
+    let settings = MantleSettings()
+    private lazy var coordinator = NotchScreenCoordinator(settings: settings) { model in
+        NotchRootView(model: model)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
