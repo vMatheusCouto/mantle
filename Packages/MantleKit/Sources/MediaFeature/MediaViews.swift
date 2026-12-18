@@ -6,28 +6,24 @@ struct ArtworkView: View {
     let size: CGFloat
 
     var body: some View {
-        Color.white.opacity(artwork == nil ? 0.12 : 0)
-            .overlay {
-                if let artwork {
-                    Image(decorative: artwork, scale: 2).resizable().scaledToFill()
-                } else {
-                    Image(systemName: "music.note").font(.system(size: size * 0.45)).foregroundStyle(.secondary)
+        GeometryReader { proxy in
+            // Corners follow the side, so they keep their look while artwork
+            // travels between the compact and expanded notch.
+            let radius = proxy.size.width * PanelStyle.tileRadius / PanelStyle.tileSize
+            Color.white.opacity(artwork == nil ? 0.12 : 0)
+                .overlay {
+                    if let artwork {
+                        Image(decorative: artwork, scale: 2).resizable().scaledToFill()
+                    } else {
+                        Image(systemName: "music.note").font(.system(size: size * 0.45)).foregroundStyle(.secondary)
+                    }
                 }
-            }
-            .clipShape(ArtworkShape())
+                .clipShape(.rect(cornerRadius: radius, style: .continuous))
+        }
             .notchShared("artwork")
             .frame(width: size, height: size)
             .animation(Motion.content, value: artwork)
             .accessibilityHidden(true)
-    }
-}
-
-/// Corners scale with the side, so they keep their look while artwork travels
-/// between the compact and expanded notch.
-private struct ArtworkShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let radius = min(rect.width, rect.height) * PanelStyle.tileRadius / PanelStyle.tileSize
-        return Path(roundedRect: rect, cornerRadius: radius, style: .continuous)
     }
 }
 
