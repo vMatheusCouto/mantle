@@ -1,12 +1,15 @@
 import AppKit
 import CoreGraphics
 
-/// Blurs the desktop around the open notch, fading to clear with distance.
+/// Blurs the menu bar around the open notch, fading to clear below it.
+///
+/// Ends above the glass part of the panel, which needs a sharp background to
+/// refract.
 ///
 /// Sits below the notch panel and never receives events. It is ordered out
 /// while the notch is closed, so it has no cost at rest.
 final class BackdropPanel: NSPanel {
-    static let size = CGSize(width: 640, height: 300)
+    static let size = CGSize(width: 760, height: 96)
 
     private var isShown = false
 
@@ -31,7 +34,7 @@ final class BackdropPanel: NSPanel {
         if let mask = Self.fadeMask(size: contentRect.size) {
             contentView = ProgressiveBlurView(
                 frame: NSRect(origin: .zero, size: contentRect.size),
-                radius: 11,
+                radius: 12,
                 mask: mask
             )
         }
@@ -45,7 +48,7 @@ final class BackdropPanel: NSPanel {
         self.isShown = isShown
         if isShown { orderFrontRegardless() }
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = animated ? (isShown ? 0.35 : 0.25) : 0
+            context.duration = animated ? (isShown ? 0.45 : 0.3) : 0
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             animator().alphaValue = isShown ? 1 : 0
         } completionHandler: { [weak self] in
@@ -59,11 +62,11 @@ final class BackdropPanel: NSPanel {
 
     /// Opacity at a point, with the origin at the top center.
     static func fade(x: CGFloat, y: CGFloat, size: CGSize) -> CGFloat {
-        let dx = x / (size.width / 2)
-        let dy = y / size.height
-        let distance = min(1, (dx * dx + dy * dy).squareRoot())
-        let t = 1 - distance
-        return t * t * (3 - 2 * t)
+        func ease(_ distance: CGFloat) -> CGFloat {
+            let t = 1 - min(1, distance)
+            return t * t * (3 - 2 * t)
+        }
+        return ease(abs(x) / (size.width / 2)) * ease(y / size.height)
     }
 
     private static func fadeMask(size: CGSize) -> CGImage? {

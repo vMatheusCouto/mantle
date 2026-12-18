@@ -9,8 +9,8 @@ struct BackdropTests {
         #expect(BackdropPanel.fade(x: 0, y: 0, size: size) == 1)
         #expect(BackdropPanel.fade(x: 0, y: size.height, size: size) == 0)
         #expect(BackdropPanel.fade(x: size.width / 2, y: 0, size: size) == 0)
-        let near = BackdropPanel.fade(x: 0, y: 100, size: size)
-        let far = BackdropPanel.fade(x: 0, y: 300, size: size)
+        let near = BackdropPanel.fade(x: 0, y: size.height * 0.25, size: size)
+        let far = BackdropPanel.fade(x: 0, y: size.height * 0.75, size: size)
         #expect(near > far)
     }
 
