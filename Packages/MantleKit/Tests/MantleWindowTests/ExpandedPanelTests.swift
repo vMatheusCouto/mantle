@@ -17,7 +17,18 @@ struct ExpandedPanelTests {
         let settings = MantleSettings(defaults: defaults)
 
         let media = MediaModule(helper: .init(script: URL(filePath: "/"), library: URL(filePath: "/")))
-        media.receive(MediaMessage(title: "Song Title", artist: "Artist", isPlaying: true, duration: 240, elapsed: 80))
+        let still = NSImage(size: NSSize(width: 160, height: 90), flipped: false) { rect in
+            NSGradient(starting: .systemTeal, ending: .systemIndigo)?.draw(in: rect, angle: 45)
+            return true
+        }
+        media.receive(MediaMessage(
+            title: "A Fairly Long Video Title That Truncates",
+            artist: "Artist",
+            isPlaying: true,
+            duration: 108,
+            elapsed: 65,
+            artwork: still.tiffRepresentation
+        ))
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
         let clipboard = ClipboardModule(pasteboard: pasteboard)
@@ -43,7 +54,7 @@ struct ExpandedPanelTests {
         )
         let model = NotchModel(geometry: geometry, settings: settings)
         model.open()
-        let panel = NotchPanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 260))
+        let panel = NotchPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 240))
         // Behind the wallpaper: drawn by the window server, invisible to people.
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         let host = NSHostingView(rootView: NotchSurface(model: model) { EmptyView() } expanded: {

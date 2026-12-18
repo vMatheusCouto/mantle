@@ -46,7 +46,7 @@ public struct ExpandedPanelView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .controlSize(.large)
+                .controlSize(.regular)
                 .fixedSize()
             }
             if let selected {

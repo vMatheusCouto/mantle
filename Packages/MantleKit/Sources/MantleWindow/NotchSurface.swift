@@ -44,9 +44,9 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
                     .transition(.opacity)
             case .expanded:
                 expanded
-                    .padding(.top, model.geometry.notchRect.height)
+                    .padding(.top, model.geometry.notchRect.height + 4)
                     .padding(.horizontal, shape.topRadius + 16)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 14)
                     .transition(.opacity)
             }
         }

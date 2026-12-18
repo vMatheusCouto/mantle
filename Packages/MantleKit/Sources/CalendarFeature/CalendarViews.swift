@@ -37,10 +37,11 @@ struct CalendarPanel: View {
             case .granted where module.remaining.isEmpty:
                 ContentUnavailableView("No Upcoming Events", systemImage: "calendar")
             case .granted:
-                HStack(alignment: .top, spacing: 16) {
-                    if let event = module.upcoming ?? module.remaining.first(where: { !$0.isAllDay }) ?? module.remaining.first {
-                        EventDetail(event: event).frame(width: 240)
-                        EventList(events: module.remaining.filter { $0.id != event.id })
+                if let event = module.upcoming ?? module.remaining.first(where: { !$0.isAllDay }) ?? module.remaining.first {
+                    let others = module.remaining.filter { $0.id != event.id }
+                    VStack(alignment: .leading, spacing: 10) {
+                        EventDetail(event: event).frame(height: others.isEmpty ? nil : 62)
+                        if !others.isEmpty { EventList(events: others) }
                     }
                 }
             case .notDetermined, .denied:
@@ -64,19 +65,21 @@ private struct EventDetail: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(event.title).font(.headline).lineLimit(2)
-            EventTime(event: event).font(.callout).foregroundStyle(.secondary)
-            if let location = event.location {
-                Label(location, systemImage: "mappin.and.ellipse").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.title).font(.headline).lineLimit(1)
+                EventTime(event: event).font(.callout).foregroundStyle(.secondary)
+                if let location = event.location {
+                    Label(location, systemImage: "mappin.and.ellipse").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
             if let link = event.link {
-                Button("Join", systemImage: "video.fill") { openURL(link) }.buttonStyle(.borderedProminent)
+                Button("Join", systemImage: "video.fill") { openURL(link) }.buttonStyle(.glassProminent)
             }
         }
         .padding(.leading, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .overlay(alignment: .leading) { Capsule().fill(event.color.swiftUI).frame(width: 4) }
     }
 }

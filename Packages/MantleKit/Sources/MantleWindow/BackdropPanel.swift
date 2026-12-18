@@ -6,7 +6,7 @@ import CoreGraphics
 /// Sits below the notch panel and never receives events. It is ordered out
 /// while the notch is closed, so it has no cost at rest.
 final class BackdropPanel: NSPanel {
-    static let size = CGSize(width: 1100, height: 440)
+    static let size = CGSize(width: 760, height: 400)
 
     private var isShown = false
 

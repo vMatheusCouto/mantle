@@ -49,14 +49,14 @@ struct TimerPanel: View {
     var body: some View {
         switch module.countdown.phase {
         case .idle:
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 ForEach(presets, id: \.self) { minutes in
                     Button { module.begin(minutes: minutes) } label: {
                         VStack(spacing: 2) {
                             Text(minutes, format: .number).font(.title2.weight(.semibold))
                             Text("min").font(.caption).foregroundStyle(.secondary)
                         }
-                        .frame(width: 48, height: 48)
+                        .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
@@ -67,7 +67,7 @@ struct TimerPanel: View {
         case .running, .paused, .finished:
             HStack {
                 CountdownText(phase: module.countdown.phase)
-                    .font(.system(size: 44, weight: .medium, design: .rounded))
+                    .font(.system(size: 38, weight: .medium, design: .rounded))
                 Spacer()
                 if module.countdown.phase != .finished {
                     RoundButton(isPaused ? "Resume" : "Pause", symbol: isPaused ? "play.fill" : "pause.fill") {

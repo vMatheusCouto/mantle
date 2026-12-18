@@ -5,7 +5,7 @@ import Observation
 @MainActor
 @Observable
 public final class NotchModel {
-    public static let expandedSize = CGSize(width: 600, height: 200)
+    public static let expandedSize = CGSize(width: 320, height: 196)
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
@@ -32,7 +32,7 @@ public final class NotchModel {
         case .compact: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height)
         case .peek: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height + 32)
         case .expanded: CGSize(
-            width: max(Self.expandedSize.width, notch.width),
+            width: max(Self.expandedSize.width, notch.width + 96),
             height: Self.expandedSize.height
         )
         }

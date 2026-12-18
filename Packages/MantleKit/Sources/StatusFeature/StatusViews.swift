@@ -39,7 +39,7 @@ struct StatusPanel: View {
     let audioOutput: String?
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             if let battery {
                 StatusTile(
                     title: battery.isCharging ? "Charging" : battery.isPluggedIn ? "Plugged In" : "Battery",
@@ -64,7 +64,7 @@ private struct StatusTile: View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: symbol).font(.title3)
             Spacer(minLength: 0)
-            Text(value).font(.headline).lineLimit(1)
+            Text(value).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
