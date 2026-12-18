@@ -52,6 +52,10 @@ try await mantle.end("export")
 
 An app can show up to 8 activities at once.
 
+### Sample app
+
+[`Examples/ActivitySample`](../../Examples/ActivitySample) shows a pretend export in the notch. Run it with `swift run --package-path Examples/ActivitySample`.
+
 ### Sandboxed apps
 
 Add this entitlement:

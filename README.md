@@ -46,6 +46,7 @@ CODE_SIGN_IDENTITY = Apple Development
 | `NowPlayingBridge` | Reads what is playing |
 | `Packages/MantleKit` | Notch window, design system and modules |
 | `Packages/MantleSDK` | Public SDK for other apps |
+| `Examples` | Sample app that uses the SDK |
 
 ## Versioning
 
