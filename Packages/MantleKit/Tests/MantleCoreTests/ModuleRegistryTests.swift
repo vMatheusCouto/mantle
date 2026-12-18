@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 @Observable
-private final class StubModule: NotchModule {
+final class StubModule: NotchModule {
     let id: String
     let title: LocalizedStringResource = "Stub"
     let symbolName = "circle"
@@ -18,6 +18,7 @@ private final class StubModule: NotchModule {
         compactPriority = priority
     }
 
+    let showsTabs = false
     var compactLeading: some View { EmptyView() }
     var compactTrailing: some View { EmptyView() }
     var expanded: some View { EmptyView() }

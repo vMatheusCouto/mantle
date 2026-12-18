@@ -74,7 +74,7 @@ public struct ExpandedPanelView: View {
                     .frame(width: 28, height: height)
                     .contentShape(.rect)
                     .help("Show modules")
-                    .offset(y: -(height + 4))
+                    .offset(y: -(height + NotchModel.topMargin))
             }
         }
     }

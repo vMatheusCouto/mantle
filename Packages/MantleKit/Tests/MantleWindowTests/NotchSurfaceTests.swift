@@ -64,7 +64,7 @@ struct NotchSurfaceTests {
         let model = try makeModel()
         model.open()
         let bitmap = try render(model, named: "expanded")
-        let size = NotchModel.expandedSize
+        let size = model.bodySize
         let left = 340 - Int(size.width / 2)
         let right = 340 + Int(size.width / 2)
         #expect(isOpaque(bitmap, left + 4, 100))

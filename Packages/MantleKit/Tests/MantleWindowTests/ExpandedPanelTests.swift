@@ -66,7 +66,7 @@ struct ExpandedPanelTests {
 
         for (index, module) in registry.modules.enumerated() {
             registry.select(module.id)
-            model.moduleShowsTabs = module.showsTabs
+            model.adopt(module)
             try await Task.sleep(for: .milliseconds(500))
             let views = Self.descendants(of: host)
             let tabs = views.compactMap { $0 as? NSSegmentedControl }.first
@@ -82,7 +82,7 @@ struct ExpandedPanelTests {
         // Glass needs something behind it, so this one sits above the wallpaper.
         settings.progressiveBlur = true
         registry.select(media.id)
-        model.moduleShowsTabs = media.showsTabs
+        model.adopt(media)
         model.toggleTabs()
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) + 1)
         panel.orderFrontRegardless()

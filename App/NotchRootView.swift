@@ -22,8 +22,8 @@ struct NotchRootView: View {
             model.open()
         }
         // Known before opening, so the panel opens at its final size.
-        .onChange(of: registry.selectedModule?.showsTabs ?? true, initial: true) { _, showsTabs in
-            model.moduleShowsTabs = showsTabs
+        .onChange(of: registry.selectedModule?.id, initial: true) {
+            model.adopt(registry.selectedModule)
         }
         .onChange(of: registry.activeModule != nil, initial: true) { _, isActive in
             model.setHasActivity(isActive)

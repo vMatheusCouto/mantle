@@ -71,7 +71,7 @@ struct NotchModelTests {
 
     @Test func revealedTabsHideAgainAfterClosing() throws {
         let model = try makeModel(hoverDelay: 0)
-        model.moduleShowsTabs = false
+        model.adopt(StubModule(id: "a"))
         model.open()
         let height = model.bodySize.height
         model.toggleTabs()

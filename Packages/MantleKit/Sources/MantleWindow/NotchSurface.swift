@@ -44,9 +44,9 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
                     .transition(.opacity)
             case .expanded:
                 expanded
-                    .padding(.top, model.geometry.notchRect.height + 4)
+                    .padding(.top, model.geometry.notchRect.height + NotchModel.topMargin)
                     .padding(.horizontal, shape.topRadius + 16)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, NotchModel.bottomMargin)
                     .transition(.opacity)
             }
         }
@@ -58,7 +58,7 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
             Motion.resolved(isExpanded ? Motion.expand : Motion.collapse, reduceMotion: reduceMotion),
             value: model.presentation
         )
-        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.showsTabs)
+        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: model.bodySize)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
         // The panel never becomes key, so controls would otherwise look inactive.

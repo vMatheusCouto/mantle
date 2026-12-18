@@ -35,16 +35,20 @@ struct PlayingIndicator: View {
     }
 }
 
-/// Laid out like the system Now Playing controls.
+/// Large artwork beside controls styled like the system Now Playing ones.
 struct MediaPanel: View {
     let module: MediaModule
 
     var body: some View {
         if let state = module.state {
-            VStack(spacing: 8) {
+            HStack(spacing: 14) {
                 Button { module.openPlayer() } label: {
+                    ArtworkView(artwork: module.artwork, size: module.contentHeight, cornerRadius: 12)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open player")
+                VStack(spacing: 0) {
                     HStack(spacing: 10) {
-                        TrackArtwork(artwork: module.artwork)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(state.track.title).font(.system(size: 13, weight: .semibold))
                             Text(state.track.artist ?? state.track.album ?? "")
@@ -55,46 +59,27 @@ struct MediaPanel: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         PlayingIndicator(isPlaying: state.isPlaying, tint: module.tint, height: 16)
                     }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens the player")
-                if let duration = state.duration {
-                    PlaybackBar(state: state, duration: duration) { module.send(.seek($0)) }
-                }
-                HStack(spacing: 0) {
-                    TransportButton("Previous", symbol: "backward.fill", size: 20) { module.send(.previous) }
-                        .foregroundStyle(.secondary)
-                    TransportButton(
-                        state.isPlaying ? "Pause" : "Play",
-                        symbol: state.isPlaying ? "pause.fill" : "play.fill",
-                        size: 30
-                    ) { module.send(.toggle) }
-                    TransportButton("Next", symbol: "forward.fill", size: 20) { module.send(.next) }
-                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    if let duration = state.duration {
+                        PlaybackBar(state: state, duration: duration) { module.send(.seek($0)) }
+                    }
+                    Spacer(minLength: 0)
+                    HStack(spacing: 0) {
+                        TransportButton("Previous", symbol: "backward.fill", size: 18) { module.send(.previous) }
+                            .foregroundStyle(.secondary)
+                        TransportButton(
+                            state.isPlaying ? "Pause" : "Play",
+                            symbol: state.isPlaying ? "pause.fill" : "play.fill",
+                            size: 26
+                        ) { module.send(.toggle) }
+                        TransportButton("Next", symbol: "forward.fill", size: 18) { module.send(.next) }
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(height: module.contentHeight)
         } else {
             ContentUnavailableView("Nothing Playing", systemImage: "music.note")
-        }
-    }
-}
-
-/// Keeps the artwork's own proportions, so video stills stay wide.
-private struct TrackArtwork: View {
-    let artwork: CGImage?
-
-    var body: some View {
-        if let artwork {
-            Image(decorative: artwork, scale: 2)
-                .resizable()
-                .scaledToFit()
-                .clipShape(.rect(cornerRadius: 5))
-                .frame(maxWidth: 56, maxHeight: 36)
-                .fixedSize(horizontal: true, vertical: false)
-        } else {
-            ArtworkView(artwork: nil, size: 36, cornerRadius: 5)
         }
     }
 }
@@ -117,7 +102,7 @@ private struct TransportButton: View {
             Image(systemName: symbol)
                 .font(.system(size: size))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(maxWidth: .infinity, minHeight: 32)
+                .frame(maxWidth: .infinity, minHeight: 28)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

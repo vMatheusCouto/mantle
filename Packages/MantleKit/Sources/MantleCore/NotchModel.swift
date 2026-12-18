@@ -5,18 +5,20 @@ import Observation
 @MainActor
 @Observable
 public final class NotchModel {
-    public static let expandedSize = CGSize(width: 320, height: 196)
+    public static let expandedWidth: CGFloat = 400
+    public static let topMargin: CGFloat = 4
+    public static let bottomMargin: CGFloat = 16
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
     /// Width added on each side of the notch while a compact activity shows.
     public var compactSlotWidth: CGFloat = 40
 
-    /// Height saved when the tabs are hidden.
+    /// Height of the tabs with their spacing.
     static let tabsHeight: CGFloat = 32
 
-    /// Set from the selected module.
-    public var moduleShowsTabs = true { didSet { revealsTabs = false } }
+    public private(set) var moduleShowsTabs = true
+    private var contentHeight: CGFloat = 112
     private var revealsTabs = false
 
     private var machine = NotchStateMachine()
@@ -32,6 +34,13 @@ public final class NotchModel {
     public var presentation: NotchPresentation { machine.presentation }
     public var showsTabs: Bool { moduleShowsTabs || revealsTabs }
 
+    /// Sizes the expanded panel for the selected module.
+    public func adopt(_ module: (any NotchModule)?) {
+        moduleShowsTabs = module?.showsTabs ?? true
+        contentHeight = module?.contentHeight ?? 112
+        revealsTabs = false
+    }
+
     /// Brings up the tabs over a module that hides them, until it closes.
     public func toggleTabs() { revealsTabs.toggle() }
 
@@ -43,8 +52,8 @@ public final class NotchModel {
         case .compact: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height)
         case .peek: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height + 32)
         case .expanded: CGSize(
-            width: max(Self.expandedSize.width, notch.width + 96),
-            height: Self.expandedSize.height - (showsTabs ? 0 : Self.tabsHeight)
+            width: max(Self.expandedWidth, notch.width + 96),
+            height: notch.height + Self.topMargin + (showsTabs ? Self.tabsHeight : 0) + contentHeight + Self.bottomMargin
         )
         }
     }
