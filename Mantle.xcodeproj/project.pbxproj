@@ -10,10 +10,12 @@
 		4D4E544C0000000000000021 /* MantleDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000031 /* MantleDesign */; };
 		4D4E544C0000000000000022 /* MantleWindow in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000032 /* MantleWindow */; };
 		4D4E544C0000000000000023 /* MantleFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 4D4E544C0000000000000033 /* MantleFeatures */; };
-
+		4D4E544C0000000000000060 /* libNowPlayingBridge.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 4D4E544C0000000000000061; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		4D4E544C0000000000000005 /* Mantle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mantle.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D4E544C0000000000000006 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		4D4E544C0000000000000007 /* Mantle.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mantle.entitlements; sourceTree = "<group>"; };
+		4D4E544C0000000000000061 /* libNowPlayingBridge.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libNowPlayingBridge.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D4E544C0000000000000062 /* NowPlayingBridge */ = {isa = PBXFileSystemSynchronizedRootGroup; path = NowPlayingBridge; sourceTree = "<group>"; };
 		4D4E544C0000000000000008 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 
 		4D4E544C0000000000000010 /* Frameworks */ = {
@@ -41,11 +43,49 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4D4E544C0000000000000063 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4E544C0000000000000064 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4E544C0000000000000065 /* Embed Libraries */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				4D4E544C0000000000000060 /* libNowPlayingBridge.dylib in Embed Libraries */,
+			);
+			name = "Embed Libraries";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D4E544C0000000000000066 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4D4E544C0000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D4E544C0000000000000068;
+			remoteInfo = NowPlayingBridge;
+		};
+		4D4E544C0000000000000067 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4D4E544C0000000000000068 /* NowPlayingBridge */;
+			targetProxy = 4D4E544C0000000000000066 /* PBXContainerItemProxy */;
+		};
 
 		4D4E544C0000000000000002 = {
 			isa = PBXGroup;
 			children = (
 				4D4E544C0000000000000008 /* App */,
+				4D4E544C0000000000000062 /* NowPlayingBridge */,
 				4D4E544C0000000000000004 /* Config */,
 				4D4E544C0000000000000003 /* Products */,
 			);
@@ -55,6 +95,7 @@
 			isa = PBXGroup;
 			children = (
 				4D4E544C0000000000000005 /* Mantle.app */,
+				4D4E544C0000000000000061 /* libNowPlayingBridge.dylib */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,10 +117,12 @@
 				4D4E544C0000000000000011 /* Sources */,
 				4D4E544C0000000000000010 /* Frameworks */,
 				4D4E544C0000000000000012 /* Resources */,
+				4D4E544C0000000000000065 /* Embed Libraries */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4D4E544C0000000000000067,
 			);
 			fileSystemSynchronizedGroups = (
 				4D4E544C0000000000000008 /* App */,
@@ -94,6 +137,26 @@
 			productName = Mantle;
 			productReference = 4D4E544C0000000000000005 /* Mantle.app */;
 			productType = "com.apple.product-type.application";
+		};
+
+		4D4E544C0000000000000068 /* NowPlayingBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4E544C0000000000000069 /* Bridge configurations */;
+			buildPhases = (
+				4D4E544C0000000000000063 /* Sources */,
+				4D4E544C0000000000000064 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4D4E544C0000000000000062 /* NowPlayingBridge */,
+			);
+			name = NowPlayingBridge;
+			productName = NowPlayingBridge;
+			productReference = 4D4E544C0000000000000061 /* libNowPlayingBridge.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
 		};
 
 		4D4E544C0000000000000001 /* Project object */ = {
@@ -119,6 +182,7 @@
 			projectRoot = "";
 			targets = (
 				4D4E544C0000000000000009 /* Mantle */,
+				4D4E544C0000000000000068 /* NowPlayingBridge */,
 			);
 		};
 
@@ -192,6 +256,38 @@
 			};
 			name = Release;
 		};
+		4D4E544C000000000000006A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64 arm64e x86_64";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_POINTER_AUTHENTICATION = YES;
+				EXECUTABLE_PREFIX = lib;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				LD_DYLIB_INSTALL_NAME = "@rpath/$(EXECUTABLE_PATH)";
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vmatheuscouto.Mantle.NowPlayingBridge;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		4D4E544C000000000000006B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64 arm64e x86_64";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_POINTER_AUTHENTICATION = YES;
+				EXECUTABLE_PREFIX = lib;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				LD_DYLIB_INSTALL_NAME = "@rpath/$(EXECUTABLE_PATH)";
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vmatheuscouto.Mantle.NowPlayingBridge;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 
 		4D4E544C0000000000000040 /* Project configurations */ = {
 			isa = XCConfigurationList;
@@ -207,6 +303,15 @@
 			buildConfigurations = (
 				4D4E544C0000000000000044 /* Debug */,
 				4D4E544C0000000000000045 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4E544C0000000000000069 /* Bridge configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4E544C000000000000006A /* Debug */,
+				4D4E544C000000000000006B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

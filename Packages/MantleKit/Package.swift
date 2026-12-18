@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "MantleCore", targets: ["MantleCore"]),
         .library(name: "MantleDesign", targets: ["MantleDesign"]),
         .library(name: "MantleWindow", targets: ["MantleWindow"]),
-        .library(name: "MantleFeatures", targets: ["TimerFeature", "ShelfFeature", "ClipboardFeature", "StatusFeature", "CalendarFeature"]),
+        .library(name: "MantleFeatures", targets: ["TimerFeature", "ShelfFeature", "ClipboardFeature", "StatusFeature", "CalendarFeature", "MediaFeature"]),
     ],
     targets: [
         .target(name: "MantleCore"),
@@ -19,6 +19,7 @@ let package = Package(
         .target(name: "ClipboardFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "StatusFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "CalendarFeature", dependencies: ["MantleCore", "MantleDesign"]),
+        .target(name: "MediaFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .testTarget(name: "MantleCoreTests", dependencies: ["MantleCore"]),
         .testTarget(name: "MantleWindowTests", dependencies: ["MantleWindow"]),
         .testTarget(name: "TimerFeatureTests", dependencies: ["TimerFeature"]),
@@ -26,6 +27,7 @@ let package = Package(
         .testTarget(name: "ClipboardFeatureTests", dependencies: ["ClipboardFeature"]),
         .testTarget(name: "StatusFeatureTests", dependencies: ["StatusFeature"]),
         .testTarget(name: "CalendarFeatureTests", dependencies: ["CalendarFeature"]),
+        .testTarget(name: "MediaFeatureTests", dependencies: ["MediaFeature"]),
     ],
     swiftLanguageModes: [.v6]
 )
