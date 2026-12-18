@@ -29,6 +29,14 @@ struct MantleCLI {
             let status = try await run(program)
             try? await client.end(activity.id)
             return status
+        case .agent(let name):
+            // Never fails or prints, because agents act on both.
+            let input = (try? FileHandle.standardInput.readToEnd()) ?? Data()
+            switch (try? JSONDecoder().decode(AgentEvent.self, from: input))?.command(agent: name) {
+            case .post(let activity): try? await MantleClient().publish(activity)
+            case .end(let id): try? await MantleClient().end(id)
+            default: break
+            }
         }
         return 0
     }

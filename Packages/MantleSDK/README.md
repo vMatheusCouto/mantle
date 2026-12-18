@@ -86,6 +86,23 @@ mantle end --id deploy
 
 Run `mantle help` for every option.
 
+### Coding agents
+
+`mantle agent` shows what a coding agent is doing: working, waiting for you, or finished. It reads the JSON events that agents such as Claude Code send to their hooks, and always succeeds, so it never interrupts the agent.
+
+Run it for the events `UserPromptSubmit`, `Notification`, `Stop` and `SessionEnd`. In Claude Code, add this to `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "mantle agent --name Claude" }] }],
+    "Notification": [{ "hooks": [{ "type": "command", "command": "mantle agent --name Claude" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "mantle agent --name Claude" }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "mantle agent --name Claude" }] }]
+  }
+}
+```
+
 ## Links
 
 ```

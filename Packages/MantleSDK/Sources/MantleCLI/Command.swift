@@ -9,6 +9,8 @@ enum Command: Equatable {
     case end(String)
     /// Shows an activity for as long as a program runs.
     case run(Activity, program: [String])
+    /// Follows a coding agent through its hooks.
+    case agent(name: String)
 
     static let usage = """
     Shows activities in the Mantle notch.
@@ -17,6 +19,7 @@ enum Command: Equatable {
       mantle post --id <id> --title <title> [options]
       mantle end --id <id>
       mantle run --title <title> [options] -- <program> [arguments]
+      mantle agent [--name <name>]   reads a hook event from standard input
 
     options:
       --subtitle <text>
@@ -51,6 +54,8 @@ enum Command: Equatable {
             var activity = try Self.activity(id: id, &options)
             if activity.progress == nil { activity.progress = .indeterminate }
             self = .run(activity, program: program)
+        case "agent":
+            self = .agent(name: options.take("name") ?? "Agent")
         default:
             throw UsageError(message: "unknown command: \(name)")
         }
