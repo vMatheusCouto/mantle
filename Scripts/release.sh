@@ -1,0 +1,55 @@
+#!/bin/bash
+# Builds, signs, notarizes and packages Mantle into build/release.
+#
+# usage: Scripts/release.sh <version>      for example 2026.12.0-beta.1
+#
+# Needs a Developer ID Application certificate, Config/Local.xcconfig with
+# DEVELOPMENT_TEAM and SPARKLE_PUBLIC_KEY, and notarization credentials saved
+# with: xcrun notarytool store-credentials mantle
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+fail() { echo "release: $1" >&2; exit 1; }
+setting() { sed -nE "s/^$1 *= *([^ ]+).*/\1/p" Config/Local.xcconfig 2>/dev/null | tail -1 || true; }
+
+version="${1:-}"
+[[ "$version" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+(-beta\.[0-9]+)?$ ]] || fail "expected a version such as 2026.12.0-beta.1"
+team="$(setting DEVELOPMENT_TEAM)"
+[[ -n "$team" ]] || fail "set DEVELOPMENT_TEAM in Config/Local.xcconfig"
+[[ -n "$(setting SPARKLE_PUBLIC_KEY)" ]] || fail "set SPARKLE_PUBLIC_KEY in Config/Local.xcconfig"
+security find-identity -v -p codesigning | grep -q "Developer ID Application.*($team)" || fail "no Developer ID Application certificate for the team"
+xcrun notarytool history --keychain-profile mantle >/dev/null 2>&1 || fail "no notarization credentials named mantle"
+[[ -z "$(git status --porcelain)" ]] || fail "commit or remove local changes first"
+
+out="build/release"
+rm -rf "$out"
+mkdir -p "$out"
+
+xcodebuild -project Mantle.xcodeproj -scheme Mantle -configuration Release \
+    -archivePath "$out/Mantle.xcarchive" archive \
+    MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" \
+    ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp
+
+cat > "$out/export.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>method</key><string>developer-id</string>
+<key>teamID</key><string>$team</string>
+<key>signingStyle</key><string>manual</string>
+</dict></plist>
+PLIST
+xcodebuild -exportArchive -archivePath "$out/Mantle.xcarchive" -exportPath "$out" -exportOptionsPlist "$out/export.plist"
+codesign --verify --deep --strict "$out/Mantle.app"
+
+mkdir "$out/image"
+ditto "$out/Mantle.app" "$out/image/Mantle.app"
+ln -s /Applications "$out/image/Applications"
+image="$out/Mantle-$version.dmg"
+hdiutil create -volname Mantle -srcfolder "$out/image" -format UDZO "$image"
+codesign --sign "Developer ID Application" --timestamp "$image"
+xcrun notarytool submit "$image" --keychain-profile mantle --wait
+xcrun stapler staple "$image"
+spctl --assess --type open --context context:primary-signature "$image"
+echo "$image"
