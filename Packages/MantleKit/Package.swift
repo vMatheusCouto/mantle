@@ -14,6 +14,7 @@ let package = Package(
         .target(name: "MantleDesign", dependencies: ["MantleCore"]),
         .target(name: "MantleWindow", dependencies: ["MantleCore", "MantleDesign"]),
         .testTarget(name: "MantleCoreTests", dependencies: ["MantleCore"]),
+        .testTarget(name: "MantleWindowTests", dependencies: ["MantleWindow"]),
     ],
     swiftLanguageModes: [.v6]
 )
