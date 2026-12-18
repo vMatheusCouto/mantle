@@ -1,0 +1,89 @@
+import CoreGraphics
+import Observation
+
+/// Drives the notch on a single display.
+@MainActor
+@Observable
+public final class NotchModel {
+    public static let expandedSize = CGSize(width: 600, height: 200)
+    static let closeDelay: Duration = .milliseconds(120)
+
+    public private(set) var geometry: NotchGeometry
+    /// Width added on each side of the notch while a compact activity shows.
+    public var compactSlotWidth: CGFloat = 40
+
+    private var machine = NotchStateMachine()
+    @ObservationIgnored private let settings: MantleSettings
+    @ObservationIgnored private var hoverTask: Task<Void, Never>?
+    @ObservationIgnored private var peekTask: Task<Void, Never>?
+
+    public init(geometry: NotchGeometry, settings: MantleSettings) {
+        self.geometry = geometry
+        self.settings = settings
+    }
+
+    public var presentation: NotchPresentation { machine.presentation }
+
+    /// Size of the visible body, excluding the flared top corners.
+    public var bodySize: CGSize {
+        let notch = geometry.notchRect.size
+        return switch presentation {
+        case .idle: notch
+        case .compact: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height)
+        case .peek: CGSize(width: notch.width + compactSlotWidth * 2, height: notch.height + 32)
+        case .expanded: CGSize(
+            width: max(Self.expandedSize.width, notch.width),
+            height: Self.expandedSize.height
+        )
+        }
+    }
+
+    public func update(geometry: NotchGeometry) {
+        guard geometry != self.geometry else { return }
+        self.geometry = geometry
+    }
+
+    public func pointerEntered() {
+        hoverTask?.cancel()
+        guard settings.opensOnHover, presentation != .expanded else { return }
+        schedule(after: .seconds(settings.hoverDelay), event: .open)
+    }
+
+    public func pointerExited() {
+        hoverTask?.cancel()
+        guard presentation == .expanded else { return }
+        schedule(after: Self.closeDelay, event: .close)
+    }
+
+    public func open() {
+        hoverTask?.cancel()
+        machine.handle(.open)
+    }
+
+    public func close() {
+        hoverTask?.cancel()
+        machine.handle(.close)
+    }
+
+    public func setHasActivity(_ isActive: Bool) {
+        machine.handle(.activityChanged(isActive: isActive))
+    }
+
+    public func peek(for duration: Duration = .seconds(2)) {
+        machine.handle(.peekBegan)
+        peekTask?.cancel()
+        peekTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.machine.handle(.peekEnded)
+        }
+    }
+
+    private func schedule(after delay: Duration, event: NotchStateMachine.Event) {
+        hoverTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.machine.handle(event)
+        }
+    }
+}
