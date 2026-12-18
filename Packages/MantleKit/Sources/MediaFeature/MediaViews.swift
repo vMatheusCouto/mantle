@@ -25,11 +25,12 @@ struct ArtworkView: View {
 struct PlayingIndicator: View {
     let isPlaying: Bool
     let tint: Color
+    var height: CGFloat = 14
 
     var body: some View {
-        Image(systemName: "waveform")
-            .foregroundStyle(tint)
-            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: isPlaying)
+        WaveformView(isPlaying: isPlaying, tint: tint, height: height)
+            .fixedSize()
+            .accessibilityElement()
             .accessibilityLabel(isPlaying ? "Playing" : "Paused")
     }
 }
@@ -52,8 +53,7 @@ struct MediaPanel: View {
                         }
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        PlayingIndicator(isPlaying: state.isPlaying, tint: module.tint)
-                            .font(.system(size: 18))
+                        PlayingIndicator(isPlaying: state.isPlaying, tint: module.tint, height: 16)
                     }
                     .contentShape(.rect)
                 }
