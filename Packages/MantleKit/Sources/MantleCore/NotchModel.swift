@@ -13,7 +13,7 @@ public final class NotchModel {
     public var compactSlotWidth: CGFloat = 40
 
     private var machine = NotchStateMachine()
-    @ObservationIgnored private let settings: MantleSettings
+    @ObservationIgnored public let settings: MantleSettings
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
     @ObservationIgnored private var peekTask: Task<Void, Never>?
 

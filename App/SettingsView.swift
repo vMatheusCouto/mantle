@@ -27,9 +27,13 @@ private struct AppearanceSettingsView: View {
 
     var body: some View {
         Form {
-            Toggle(isOn: $settings.blursBackground) {
+            Toggle(isOn: $settings.progressiveBlur) {
                 Text("Progressive blur")
-                Text("Blurs the desktop around the notch while it is open.")
+                Text("Fades the open notch from black into glass.")
+            }
+            Toggle(isOn: $settings.blursBackground) {
+                Text("Blur desktop around the notch")
+                Text("The blur fades away with distance while the notch is open.")
             }
         }
         .formStyle(.grouped)

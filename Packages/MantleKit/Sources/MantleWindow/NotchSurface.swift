@@ -29,7 +29,11 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
         let size = model.bodySize
         let shape = shape
         ZStack(alignment: .top) {
-            shape.fill(.black)
+            NotchBackground(
+                shape: shape,
+                isGlass: isExpanded && model.settings.progressiveBlur,
+                notchFraction: model.geometry.notchRect.height / max(size.height, 1)
+            )
             switch model.presentation {
             case .idle:
                 EmptyView()
@@ -56,6 +60,8 @@ public struct NotchSurface<Compact: View, Expanded: View>: View {
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
+        // The panel never becomes key, so controls would otherwise look inactive.
+        .environment(\.controlActiveState, .key)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Notch")
         .accessibilityAction(named: isExpanded ? "Close" : "Open") {
