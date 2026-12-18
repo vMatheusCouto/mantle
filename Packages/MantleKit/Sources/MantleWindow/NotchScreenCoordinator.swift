@@ -1,22 +1,34 @@
 import AppKit
+import MantleCore
 import SwiftUI
 
 /// Keeps one notch panel per connected display in sync with screen changes.
 @MainActor
 public final class NotchScreenCoordinator {
     /// Largest area the notch may grow into, anchored at the top center.
+    /// The panel keeps this size, so animations never resize a window.
     public static let canvasSize = CGSize(width: 680, height: 260)
 
-    private var panels: [CGDirectDisplayID: NotchPanel] = [:]
-    private let makeContent: @MainActor (NSScreen) -> AnyView
+    private struct Display {
+        let panel: NotchPanel
+        let model: NotchModel
+    }
+
+    private var displays: [CGDirectDisplayID: Display] = [:]
+    private let settings: MantleSettings
+    private let makeContent: @MainActor (NotchModel) -> AnyView
     private var observer: NSObjectProtocol?
 
-    public init<Content: View>(@ViewBuilder content: @escaping @MainActor (NSScreen) -> Content) {
+    public init<Content: View>(
+        settings: MantleSettings,
+        @ViewBuilder content: @escaping @MainActor (NotchModel) -> Content
+    ) {
+        self.settings = settings
         self.makeContent = { AnyView(content($0)) }
     }
 
     public func start() {
-        rebuild()
+        guard observer == nil else { return }
         observer = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -24,41 +36,60 @@ public final class NotchScreenCoordinator {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuild() }
         }
+        observeSettings()
+        rebuild()
     }
 
     public func stop() {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
-        panels.values.forEach { $0.close() }
-        panels.removeAll()
+        displays.values.forEach { $0.panel.close() }
+        displays.removeAll()
     }
 
-    private func rebuild() {
-        let screens = NSScreen.screens.compactMap { screen in screen.displayID.map { ($0, screen) } }
-        let live = Set(screens.map(\.0))
-
-        for (id, panel) in panels where !live.contains(id) {
-            panel.close()
-            panels[id] = nil
-        }
-
-        for (id, screen) in screens {
-            let frame = Self.canvasFrame(on: screen)
-            if let panel = panels[id] {
-                panel.setFrame(frame, display: true)
-            } else {
-                let panel = NotchPanel(contentRect: frame)
-                panel.contentView = NSHostingView(rootView: makeContent(screen))
-                panel.orderFrontRegardless()
-                panels[id] = panel
+    private func observeSettings() {
+        withObservationTracking {
+            _ = settings.showsOnDisplaysWithoutNotch
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.observer != nil else { return }
+                self.rebuild()
+                self.observeSettings()
             }
         }
     }
 
-    private static func canvasFrame(on screen: NSScreen) -> NSRect {
-        let notch = screen.notchGeometry.notchRect
-        return NSRect(
-            x: notch.midX - canvasSize.width / 2,
+    private func rebuild() {
+        var live: Set<CGDirectDisplayID> = []
+        for screen in NSScreen.screens {
+            guard let id = screen.displayID else { continue }
+            let geometry = screen.notchGeometry
+            guard geometry.hasHardwareNotch || settings.showsOnDisplaysWithoutNotch else { continue }
+            live.insert(id)
+
+            let frame = Self.canvasFrame(for: geometry, on: screen)
+            if let display = displays[id] {
+                display.model.update(geometry: geometry)
+                display.panel.setFrame(frame, display: true)
+            } else {
+                let model = NotchModel(geometry: geometry, settings: settings)
+                let panel = NotchPanel(contentRect: frame)
+                panel.contentView = NotchHostingView(model: model, rootView: makeContent(model))
+                panel.setFrame(frame, display: true)
+                panel.orderFrontRegardless()
+                displays[id] = Display(panel: panel, model: model)
+            }
+        }
+
+        for (id, display) in displays where !live.contains(id) {
+            display.panel.close()
+            displays[id] = nil
+        }
+    }
+
+    private static func canvasFrame(for geometry: NotchGeometry, on screen: NSScreen) -> NSRect {
+        NSRect(
+            x: geometry.notchRect.midX - canvasSize.width / 2,
             y: screen.frame.maxY - canvasSize.height,
             width: canvasSize.width,
             height: canvasSize.height

@@ -1,0 +1,65 @@
+import MantleCore
+import MantleDesign
+import SwiftUI
+
+/// The animated notch body. One shape morphs between every presentation, so
+/// transitions can be interrupted and redirected at any point.
+public struct NotchSurface<Compact: View, Expanded: View>: View {
+    private let model: NotchModel
+    private let compact: Compact
+    private let expanded: Expanded
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(
+        model: NotchModel,
+        @ViewBuilder compact: () -> Compact,
+        @ViewBuilder expanded: () -> Expanded
+    ) {
+        self.model = model
+        self.compact = compact()
+        self.expanded = expanded()
+    }
+
+    private var isExpanded: Bool { model.presentation == .expanded }
+    private var shape: NotchShape {
+        isExpanded ? NotchShape(topRadius: 16, bottomRadius: 28) : NotchShape(topRadius: 6, bottomRadius: 12)
+    }
+
+    public var body: some View {
+        let size = model.bodySize
+        let shape = shape
+        ZStack(alignment: .top) {
+            shape.fill(.black)
+            switch model.presentation {
+            case .idle:
+                EmptyView()
+            case .compact, .peek:
+                compact
+                    .frame(height: model.geometry.notchRect.height)
+                    .padding(.horizontal, shape.topRadius)
+                    .transition(.opacity)
+            case .expanded:
+                expanded
+                    .padding(.top, model.geometry.notchRect.height)
+                    .padding(.horizontal, shape.topRadius + 16)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size.width + shape.topRadius * 2, height: size.height)
+        .clipShape(shape)
+        .contentShape(shape)
+        .onTapGesture { if !isExpanded { model.open() } }
+        .animation(
+            Motion.resolved(isExpanded ? Motion.expand : Motion.collapse, reduceMotion: reduceMotion),
+            value: model.presentation
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Notch")
+        .accessibilityAction(named: isExpanded ? "Close" : "Open") {
+            if isExpanded { model.close() } else { model.open() }
+        }
+    }
+}
