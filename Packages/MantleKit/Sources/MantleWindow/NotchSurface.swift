@@ -44,6 +44,7 @@ public struct NotchSurface<Compact: View, Expanded: View, TabBar: View>: View {
         // The panel never becomes key, so controls would otherwise look inactive.
         .environment(\.controlActiveState, .key)
         .environment(\.notchNamespace, shared)
+        .sensoryFeedback(.alignment, trigger: isExpanded) { _, isOpen in isOpen && model.settings.playsHaptics }
     }
 
     private func resolved(_ animation: Animation) -> Animation {

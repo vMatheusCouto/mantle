@@ -11,9 +11,12 @@ import CoreGraphics
 final class BackdropPanel: NSPanel {
     static let size = CGSize(width: 760, height: 96)
 
+    let strength: Double
     private var isShown = false
 
-    init(contentRect: NSRect) {
+    /// - Parameter strength: From 0, barely visible, to 1.
+    init(contentRect: NSRect, strength: Double = 0.5) {
+        self.strength = strength
         super.init(
             contentRect: contentRect,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -34,7 +37,7 @@ final class BackdropPanel: NSPanel {
         if let mask = Self.fadeMask(size: contentRect.size) {
             contentView = ProgressiveBlurView(
                 frame: NSRect(origin: .zero, size: contentRect.size),
-                radius: 12,
+                radius: 4 + 16 * strength,
                 mask: mask
             )
         }

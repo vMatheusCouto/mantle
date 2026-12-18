@@ -24,6 +24,15 @@ public final class MantleSettings {
     public var compactHiddenModuleIDs: Set<String> {
         didSet { defaults.set(compactHiddenModuleIDs.sorted(), forKey: Key.compactHiddenModuleIDs) }
     }
+    /// Width of the open panel in points.
+    public var panelWidth: Double { didSet { defaults.set(panelWidth, forKey: Key.panelWidth) } }
+    public nonisolated static let panelWidthRange: ClosedRange<Double> = 360...440
+    /// Strength of the blur around the open notch, from 0 to 1.
+    public var backgroundBlurStrength: Double {
+        didSet { defaults.set(backgroundBlurStrength, forKey: Key.backgroundBlurStrength) }
+    }
+    /// Taps the trackpad when the notch opens.
+    public var playsHaptics: Bool { didSet { defaults.set(playsHaptics, forKey: Key.playsHaptics) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -35,6 +44,9 @@ public final class MantleSettings {
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
         static let moduleOrder = "moduleOrder"
+        static let panelWidth = "panelWidth"
+        static let backgroundBlurStrength = "backgroundBlurStrength"
+        static let playsHaptics = "playsHaptics"
         static let compactHiddenModuleIDs = "compactHiddenModuleIDs"
     }
 
@@ -45,6 +57,11 @@ public final class MantleSettings {
         showsOnDisplaysWithoutNotch = defaults.object(forKey: Key.showsOnDisplaysWithoutNotch) as? Bool ?? true
         progressiveBlur = defaults.bool(forKey: Key.progressiveBlur)
         blursBackground = defaults.bool(forKey: Key.blursBackground)
+        let width = defaults.object(forKey: Key.panelWidth) as? Double ?? 400
+        panelWidth = min(max(width, Self.panelWidthRange.lowerBound), Self.panelWidthRange.upperBound)
+        let strength = defaults.object(forKey: Key.backgroundBlurStrength) as? Double ?? 0.5
+        backgroundBlurStrength = min(max(strength, 0), 1)
+        playsHaptics = defaults.bool(forKey: Key.playsHaptics)
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
         compactHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.compactHiddenModuleIDs) ?? ["calendar"])
         disabledModuleIDs = Set(defaults.stringArray(forKey: Key.disabledModuleIDs) ?? [])

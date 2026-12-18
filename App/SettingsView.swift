@@ -33,13 +33,33 @@ private struct AppearanceSettingsView: View {
 
     var body: some View {
         Form {
-            Toggle(isOn: $settings.progressiveBlur) {
-                Text("Progressive blur")
-                Text("Fades the open notch from black into glass.")
+            Section {
+                Slider(value: $settings.panelWidth, in: MantleSettings.panelWidthRange) {
+                    Text("Panel width")
+                } minimumValueLabel: {
+                    Text("Narrow")
+                } maximumValueLabel: {
+                    Text("Wide")
+                }
+                Toggle("Haptic feedback when the notch opens", isOn: $settings.playsHaptics)
             }
-            Toggle(isOn: $settings.blursBackground) {
-                Text("Blur desktop around the notch")
-                Text("Softens the menu bar while the notch is open.")
+            Section("Blur") {
+                Toggle(isOn: $settings.progressiveBlur) {
+                    Text("Progressive blur")
+                    Text("Fades the open notch from black into glass.")
+                }
+                Toggle(isOn: $settings.blursBackground) {
+                    Text("Blur desktop around the notch")
+                    Text("Softens the menu bar while the notch is open.")
+                }
+                Slider(value: $settings.backgroundBlurStrength, in: 0...1) {
+                    Text("Strength")
+                } minimumValueLabel: {
+                    Text("Subtle")
+                } maximumValueLabel: {
+                    Text("Strong")
+                }
+                .disabled(!settings.blursBackground)
             }
         }
         .formStyle(.grouped)

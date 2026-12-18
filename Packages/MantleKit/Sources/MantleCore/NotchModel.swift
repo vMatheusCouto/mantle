@@ -5,7 +5,6 @@ import Observation
 @MainActor
 @Observable
 public final class NotchModel {
-    public nonisolated static let expandedWidth: CGFloat = 400
     public nonisolated static let topMargin: CGFloat = 4
     public nonisolated static let bottomMargin: CGFloat = 20
     public nonisolated static let sideMargin: CGFloat = 20
@@ -68,7 +67,7 @@ public final class NotchModel {
     public var expandedSize: CGSize {
         let notch = geometry.notchRect.size
         return CGSize(
-            width: max(Self.expandedWidth, notch.width + 96),
+            width: max(CGFloat(settings.panelWidth), notch.width + 96),
             height: notch.height + Self.topMargin + contentHeight + Self.bottomMargin
         )
     }

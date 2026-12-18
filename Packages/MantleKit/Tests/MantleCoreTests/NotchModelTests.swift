@@ -84,3 +84,17 @@ struct NotchModelTests {
         #expect(model.bodySize.width == idle.width + model.compactSlotWidth * 2)
     }
 }
+
+@MainActor
+struct AppearanceSettingsTests {
+    @Test func savedValuesReturnWithinTheirLimits() throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        #expect(MantleSettings(defaults: defaults).panelWidth == 400)
+        MantleSettings(defaults: defaults).panelWidth = 420
+        #expect(MantleSettings(defaults: defaults).panelWidth == 420)
+        defaults.set(9000.0, forKey: "panelWidth")
+        defaults.set(-3.0, forKey: "backgroundBlurStrength")
+        #expect(MantleSettings(defaults: defaults).panelWidth == MantleSettings.panelWidthRange.upperBound)
+        #expect(MantleSettings(defaults: defaults).backgroundBlurStrength == 0)
+    }
+}

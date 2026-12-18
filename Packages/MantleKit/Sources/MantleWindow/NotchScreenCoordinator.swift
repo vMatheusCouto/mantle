@@ -96,7 +96,8 @@ public final class NotchScreenCoordinator {
 
     private func observeBackdrop(of model: NotchModel, id: CGDirectDisplayID) {
         let isShown = withObservationTracking {
-            settings.blursBackground && model.presentation == .expanded
+            _ = settings.backgroundBlurStrength
+            return settings.blursBackground && model.presentation == .expanded
                 && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -104,10 +105,17 @@ public final class NotchScreenCoordinator {
                 self.observeBackdrop(of: model, id: id)
             }
         }
+        if let backdrop = displays[id]?.backdrop, backdrop.strength != settings.backgroundBlurStrength {
+            backdrop.close()
+            displays[id]?.backdrop = nil
+        }
         // Created on first use, so leaving the option off allocates nothing.
         if isShown, displays[id]?.backdrop == nil,
            let screen = NSScreen.screens.first(where: { $0.displayID == id }) {
-            displays[id]?.backdrop = BackdropPanel(contentRect: Self.backdropFrame(for: model.geometry, on: screen))
+            displays[id]?.backdrop = BackdropPanel(
+                contentRect: Self.backdropFrame(for: model.geometry, on: screen),
+                strength: settings.backgroundBlurStrength
+            )
         }
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         displays[id]?.backdrop?.setShown(isShown, animated: !reduceMotion)
