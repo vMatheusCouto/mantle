@@ -110,4 +110,5 @@ extension NotchModule {
     public var anyCompactTrailing: AnyView { AnyView(compactTrailing) }
     public var anyAlert: AnyView { AnyView(alert) }
     public var anyExpanded: AnyView { AnyView(expanded) }
+    public var anySideControls: AnyView { AnyView(sideControls) }
 }

@@ -123,3 +123,14 @@ public struct ModuleTabBar: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
+
+/// Controls of the selected module that float beside the panel.
+public struct ModuleSideControls: View {
+    let registry: ModuleRegistry
+
+    public init(registry: ModuleRegistry) { self.registry = registry }
+
+    public var body: some View {
+        if let module = registry.selectedModule { module.anySideControls.id(module.id) }
+    }
+}

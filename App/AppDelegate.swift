@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var openSettings: () -> Void = {}
     private(set) lazy var activityAccess = ActivityAccess(module: activities)
     private(set) lazy var registry = ModuleRegistry(
-        modules: Self.mediaModules + [
+        modules: Self.mediaModules(settings: settings) + [
             timer, CalendarModule(), activities, shelf, clipboard, StatusModule(), CallModule(), RecordingModule(),
         ],
         settings: settings
@@ -72,10 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registry.stop()
     }
 
-    private static var mediaModules: [any NotchModule] {
+    private static func mediaModules(settings: MantleSettings) -> [any NotchModule] {
         guard let script = Bundle.main.url(forResource: "now-playing", withExtension: "pl"),
               let frameworks = Bundle.main.privateFrameworksURL else { return [] }
         let library = frameworks.appending(path: "libNowPlayingBridge.dylib")
-        return [MediaModule(helper: NowPlayingHelperLocation(script: script, library: library))]
+        return [MediaModule(helper: NowPlayingHelperLocation(script: script, library: library), settings: settings)]
     }
 }

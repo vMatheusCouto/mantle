@@ -28,9 +28,9 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private var bodyRect: NSRect {
-        let size = model.hoverSize
+        let size = model.hoverSize, leading = model.hoverLeading
         // Reaches past the top so the very edge of the screen counts as inside.
-        let rect = NSRect(x: bounds.midX - size.width / 2, y: 0, width: size.width, height: size.height)
+        let rect = NSRect(x: bounds.midX - size.width / 2 - leading, y: 0, width: size.width + leading, height: size.height)
         return isFlipped
             ? NSRect(x: rect.minX, y: -2, width: rect.width, height: rect.height + 2)
             : NSRect(x: rect.minX, y: bounds.maxY - rect.height, width: rect.width, height: rect.height + 2)
@@ -39,6 +39,7 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
     private func observeBody() {
         withObservationTracking {
             _ = model.hoverSize
+            _ = model.hoverLeading
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.updateTrackingAreas()

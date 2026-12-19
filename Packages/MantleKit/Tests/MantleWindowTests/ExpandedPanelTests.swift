@@ -24,14 +24,14 @@ struct ExpandedPanelTests {
             NSGradient(starting: .systemTeal, ending: .systemIndigo)?.draw(in: rect, angle: 45)
             return true
         }
-        media.receive(MediaMessage(
+        media.receive(MediaUpdate(players: [MediaMessage(
             title: "A Fairly Long Video Title That Truncates",
             artist: "Artist",
             isPlaying: true,
             duration: 108,
             elapsed: 65,
             artwork: still.tiffRepresentation
-        ))
+        )]))
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
         let clipboard = ClipboardModule(pasteboard: pasteboard)

@@ -139,7 +139,7 @@ struct PerformanceTests {
 
 /// Counts display refreshes the main thread was too busy to answer.
 @MainActor
-private final class FrameRecorder: NSObject {
+final class FrameRecorder: NSObject {
     private var link: CADisplayLink?
     private var last: CFTimeInterval?
     private var gaps: [CFTimeInterval] = []

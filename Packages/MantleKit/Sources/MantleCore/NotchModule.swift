@@ -20,6 +20,7 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     associatedtype CompactTrailing: View
     associatedtype Expanded: View
     associatedtype Alert: View = EmptyView
+    associatedtype SideControls: View = EmptyView
 
     var id: String { get }
     var title: LocalizedStringResource { get }
@@ -44,6 +45,11 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     var alertID: String? { get }
     @ViewBuilder var alert: Alert { get }
 
+    /// Whether `sideControls` has something to show. Must be observable.
+    var hasSideControls: Bool { get }
+    /// Floats left of the expanded panel while the module is selected.
+    @ViewBuilder var sideControls: SideControls { get }
+
     func start()
     func stop()
 }
@@ -53,8 +59,13 @@ extension NotchModule {
     public var hasCompact: Bool { true }
     public var hasPanel: Bool { true }
     public var alertID: String? { nil }
+    public var hasSideControls: Bool { false }
 }
 
 extension NotchModule where Alert == EmptyView {
     public var alert: EmptyView { EmptyView() }
+}
+
+extension NotchModule where SideControls == EmptyView {
+    public var sideControls: EmptyView { EmptyView() }
 }

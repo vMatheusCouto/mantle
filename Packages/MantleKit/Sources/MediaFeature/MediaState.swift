@@ -1,7 +1,16 @@
 import Foundation
 
-/// One message from the helper. An empty message means nothing is playing.
+/// One message from the helper: every player that has something to show.
+struct MediaUpdate: Decodable, Sendable, Equatable {
+    var players: [MediaMessage] = []
+}
+
+/// What one player reports.
 struct MediaMessage: Decodable, Sendable, Equatable {
+    var id: String?
+    /// The app it belongs to.
+    var bundle: String?
+    var isCurrent: Bool?
     var title: String?
     var artist: String?
     var album: String?
@@ -39,6 +48,16 @@ struct MediaState: Sendable, Equatable {
         rate = message.rate.flatMap { $0 > 0 ? $0 : nil } ?? 1
         measuredAt = message.timestamp.map(Date.init(timeIntervalSinceReferenceDate:)) ?? now
         pid = message.pid
+    }
+
+    /// Finished players often refuse to jump until they play again.
+    var hasEnded: Bool { !isPlaying && duration.map { elapsed >= $0 - 1 } == true }
+
+    func moved(to position: TimeInterval, at date: Date) -> MediaState {
+        var state = self
+        state.elapsed = position
+        state.measuredAt = date
+        return state
     }
 
     /// Position derived from the last report, so playback needs no polling.

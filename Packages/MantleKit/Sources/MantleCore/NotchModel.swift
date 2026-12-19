@@ -12,6 +12,8 @@ public final class NotchModel {
     /// The tab bar floats this far below the open panel.
     public nonisolated static let tabBarSpacing: CGFloat = 10
     public nonisolated static let tabBarHeight: CGFloat = 40
+    /// Room for controls that float left of the open panel, with the gap to it.
+    public nonisolated static let sideControlsWidth: CGFloat = 46
     static let closeDelay: Duration = .milliseconds(120)
 
     public private(set) var geometry: NotchGeometry
@@ -30,6 +32,7 @@ public final class NotchModel {
         if slot != compactSlotWidth { compactSlotWidth = slot }
     }
 
+    public var hasSideControls = false
     private var contentHeight: CGFloat = 96
     private var isPointerInside = false
 
@@ -90,6 +93,9 @@ public final class NotchModel {
         if presentation == .expanded { size.height += Self.tabBarSpacing + Self.tabBarHeight }
         return size
     }
+
+    /// Extra area on the left that keeps the notch open.
+    public var hoverLeading: CGFloat { presentation == .expanded && hasSideControls ? Self.sideControlsWidth : 0 }
 
     public func update(geometry: NotchGeometry) {
         guard geometry != self.geometry else { return }

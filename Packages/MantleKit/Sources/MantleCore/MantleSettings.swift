@@ -39,6 +39,9 @@ public final class MantleSettings {
     /// Name of the keyboard shortcut that opens the clipboard history.
     public var clipboardShortcut: String { didSet { defaults.set(clipboardShortcut, forKey: Key.clipboardShortcut) } }
 
+    /// How long paused media stays in the notch.
+    public var mediaStay: MediaStay { didSet { defaults.set(mediaStay.rawValue, forKey: Key.mediaStay) } }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key {
@@ -51,6 +54,7 @@ public final class MantleSettings {
         static let moduleOrder = "moduleOrder"
         static let openShortcut = "openShortcut"
         static let clipboardShortcut = "clipboardShortcut"
+        static let mediaStay = "mediaStay"
         static let panelWidth = "panelWidth"
         static let backgroundBlurStrength = "backgroundBlurStrength"
         static let playsHaptics = "playsHaptics"
@@ -70,6 +74,7 @@ public final class MantleSettings {
         backgroundBlurStrength = min(max(strength, 0), 1)
         openShortcut = defaults.string(forKey: Key.openShortcut) ?? "none"
         clipboardShortcut = defaults.string(forKey: Key.clipboardShortcut) ?? "optionV"
+        mediaStay = defaults.string(forKey: Key.mediaStay).flatMap(MediaStay.init) ?? .fiveMinutes
         playsHaptics = defaults.bool(forKey: Key.playsHaptics)
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
         compactHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.compactHiddenModuleIDs) ?? ["calendar"])
