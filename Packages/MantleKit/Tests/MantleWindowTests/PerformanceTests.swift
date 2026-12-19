@@ -143,6 +143,9 @@ final class FrameRecorder: NSObject {
     private var link: CADisplayLink?
     private var last: CFTimeInterval?
     private var gaps: [CFTimeInterval] = []
+    private var step = (name: "", start: CACurrentMediaTime())
+    /// Where frames were dropped, as "step +time".
+    private(set) var drops: [String] = []
     private let interval: CFTimeInterval
 
     init?(screen: NSScreen?) {
@@ -155,9 +158,16 @@ final class FrameRecorder: NSObject {
 
     @objc private func tick(_ link: CADisplayLink) {
         let now = CACurrentMediaTime()
-        if let last { gaps.append(now - last) }
+        if let last {
+            gaps.append(now - last)
+            if ((now - last) / interval).rounded() > 1 {
+                drops.append("\(step.name) +\(Int((now - step.start) * 1000)) ms")
+            }
+        }
         last = now
     }
+
+    func begin(_ name: String) { step = (name, CACurrentMediaTime()) }
 
     func stop() -> (frames: Int, rate: Double, dropped: Int, longest: CFTimeInterval) {
         link?.invalidate()

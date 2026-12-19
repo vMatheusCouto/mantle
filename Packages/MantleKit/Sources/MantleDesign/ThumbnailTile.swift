@@ -89,7 +89,7 @@ struct Thumbnail: Sendable {
     let image: CGImage
     let dimensions: String
 
-    private static let context = CIContext()
+    static let context = CIContext()
 
     @concurrent static func load(_ source: ThumbnailTile.Source, scale: CGFloat) async -> Thumbnail? {
         let side = PanelStyle.tileSize * scale
@@ -123,12 +123,17 @@ struct Thumbnail: Sendable {
     }
 
     static func render(_ picture: CGImage, side: CGFloat, dimensions: String) -> Thumbnail? {
-        let bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        render(picture, size: CGSize(width: side, height: side)).map { Thumbnail(image: $0, dimensions: dimensions) }
+    }
+
+    /// - Parameter size: In pixels.
+    static func render(_ picture: CGImage, size: CGSize) -> CGImage? {
+        let bounds = CGRect(origin: .zero, size: size), side = size.height
         let width = CGFloat(picture.width), height = CGFloat(picture.height)
-        let fill = max(side / width, side / height)
+        let fill = max(size.width / width, size.height / height)
         let filled = CIImage(cgImage: picture)
             .transformed(by: CGAffineTransform(scaleX: fill, y: fill))
-            .transformed(by: CGAffineTransform(translationX: (side - width * fill) / 2, y: (side - height * fill) / 2))
+            .transformed(by: CGAffineTransform(translationX: (size.width - width * fill) / 2, y: (size.height - height * fill) / 2))
             .cropped(to: bounds)
 
         func fade(from top: CGFloat, to bottom: CGFloat, _ start: CIColor, _ end: CIColor) -> CIImage? {
@@ -149,9 +154,7 @@ struct Thumbnail: Sendable {
         blur.radius = Float(side / 20)
         // Keeps white text readable over bright pictures.
         let shade = fade(from: 0.6, to: 0, CIColor(red: 0, green: 0, blue: 0, alpha: 0), CIColor(red: 0, green: 0, blue: 0, alpha: 0.85))
-        guard let blurred = blur.outputImage?.cropped(to: bounds), let shade,
-              let image = context.createCGImage(shade.composited(over: blurred), from: bounds)
-        else { return nil }
-        return Thumbnail(image: image, dimensions: dimensions)
+        guard let blurred = blur.outputImage?.cropped(to: bounds), let shade else { return nil }
+        return context.createCGImage(shade.composited(over: blurred), from: bounds)
     }
 }

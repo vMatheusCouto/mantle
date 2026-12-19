@@ -1086,6 +1086,40 @@
         }
       }
     },
+    "Let go to keep it here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let go to keep it here"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solte para guardar aqui"
+          }
+        }
+      }
+    },
+    "Let go to keep them here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let go to keep them here"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solte para guardar aqui"
+          }
+        }
+      }
+    },
     "Low battery": {
       "extractionState": "manual",
       "localizations": {
@@ -1966,6 +2000,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Selecionar Tudo"
+          }
+        }
+      }
+    },
+    "Send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
           }
         }
       }

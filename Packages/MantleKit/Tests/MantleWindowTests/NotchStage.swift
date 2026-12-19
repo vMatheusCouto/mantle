@@ -50,7 +50,7 @@ struct NotchStage {
         } expanded: {
             ExpandedPanelView(registry: registry)
         } tabBar: {
-            ModuleTabBar(registry: registry)
+            ModuleTabBar(registry: registry, drop: model.drop)
         } sideControls: {
             ModuleSideControls(registry: registry)
         }.background(background))

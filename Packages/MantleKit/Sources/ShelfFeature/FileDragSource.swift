@@ -6,18 +6,21 @@ import SwiftUI
 struct FileDragSource: NSViewRepresentable {
     /// Called as a drag begins. Returns the files to carry.
     let files: () -> [URL]
+    let onDragEnd: () -> Void
     let onClick: (_ modifiers: NSEvent.ModifierFlags, _ count: Int) -> Void
 
     func makeNSView(context: Context) -> FileDragView { FileDragView() }
 
     func updateNSView(_ view: FileDragView, context: Context) {
         view.files = files
+        view.onDragEnd = onDragEnd
         view.onClick = onClick
     }
 }
 
 final class FileDragView: NSView {
     var files: () -> [URL] = { [] }
+    var onDragEnd: () -> Void = {}
     var onClick: (NSEvent.ModifierFlags, Int) -> Void = { _, _ in }
     private var pressed: NSEvent?
 
@@ -54,7 +57,7 @@ final class FileDragView: NSView {
             return item
         }
         guard !items.isEmpty else { return }
-        FileDragSession.begin(items, with: start, from: self)
+        FileDragSession.begin(items, with: start, from: self, onEnd: onDragEnd)
     }
 }
 
@@ -62,9 +65,11 @@ final class FileDragView: NSView {
 @MainActor
 private final class FileDragSession: NSObject, NSDraggingSource {
     private static var current: FileDragSession?
+    private var onEnd: () -> Void = {}
 
-    static func begin(_ items: [NSDraggingItem], with event: NSEvent, from view: NSView) {
+    static func begin(_ items: [NSDraggingItem], with event: NSEvent, from view: NSView, onEnd: @escaping () -> Void) {
         let source = FileDragSession()
+        source.onEnd = onEnd
         current = source
         let session = view.beginDraggingSession(with: items, event: event, source: source)
         if items.count > 1 { session.draggingFormation = .stack }
@@ -76,6 +81,7 @@ private final class FileDragSession: NSObject, NSDraggingSource {
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        onEnd()
         Self.current = nil
     }
 }

@@ -8,4 +8,6 @@ public enum NotchPresentation: Sendable, Hashable {
     case peek
     /// The full panel with modules and controls.
     case expanded
+    /// Files are dragged to the notch, which shows them.
+    case files
 }

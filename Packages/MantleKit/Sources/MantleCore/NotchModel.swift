@@ -33,6 +33,9 @@ public final class NotchModel {
     }
 
     public var hasSideControls = false
+    /// Files dragged to the notch.
+    public let drop = FileDropModel()
+
     private var contentHeight: CGFloat = 96
     private var isPointerInside = false
 
@@ -59,7 +62,12 @@ public final class NotchModel {
         case .compact: CGSize(width: compactWidth + swell.width, height: compactHeight + swell.height)
         case .peek: alertSize
         case .expanded: expandedSize
+        case .files: filesSize
         }
+    }
+
+    private var filesSize: CGSize {
+        CGSize(width: FileDropModel.width, height: geometry.notchRect.height + FileDropModel.height)
     }
 
     /// The menu bar ends one point below a hardware notch. Content beside the
@@ -132,6 +140,10 @@ public final class NotchModel {
 
     public func setHasAlert(_ isActive: Bool) {
         machine.handle(.alertChanged(isActive: isActive))
+    }
+
+    public func setHasFiles(_ isPresent: Bool) {
+        machine.handle(.filesChanged(isPresent: isPresent))
     }
 
     private func schedule(after delay: Duration, event: NotchStateMachine.Event) {

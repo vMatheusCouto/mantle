@@ -33,7 +33,7 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
     private var isExpanded: Bool { model.presentation == .expanded }
     private var shape: NotchShape {
         switch model.presentation {
-        case .expanded: NotchShape(topRadius: 12, bottomRadius: NotchModel.cornerRadius)
+        case .expanded, .files: NotchShape(topRadius: 12, bottomRadius: NotchModel.cornerRadius)
         case .peek: NotchShape(topRadius: 10, bottomRadius: 30)
         case .idle, .compact: NotchShape(topRadius: 6, bottomRadius: 12)
         }
@@ -56,11 +56,14 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
                 .zIndex(1)
             if isExpanded {
                 tabBar
-                    .frame(height: NotchModel.tabBarHeight)
+                    .frame(height: NotchModel.tabBarHeight, alignment: .top)
                     .transition(tabBarTransition)
+            } else if model.presentation == .files || model.drop.isNear {
+                SendBar(drop: model.drop, isShown: model.presentation == .files)
+                    .transition(.asymmetric(insertion: .identity, removal: tabBarTransition))
             }
         }
-        .animation(resolved(isExpanded ? Motion.expandWidth : Motion.collapse), value: model.presentation)
+        .animation(resolved(isExpanded || model.presentation == .files ? Motion.expandWidth : Motion.collapse), value: model.presentation)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
         // The panel never becomes key, so controls would otherwise look inactive.
@@ -75,7 +78,7 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
 
     private func bodyAnimation(expanding: Animation) -> Animation {
         switch model.presentation {
-        case .expanded, .peek: resolved(expanding)
+        case .expanded, .peek, .files: resolved(expanding)
         case .idle, .compact: resolved(Motion.collapse)
         }
     }
@@ -131,6 +134,14 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
             }
     }
 
+    /// Stays on the way back, so the notch swallows the picture.
+    private var filesTransition: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.smooth(duration: 0.18)),
+            removal: .opacity.animation(.smooth(duration: 0.26))
+        )
+    }
+
     @ViewBuilder private var content: some View {
         let notchHeight = model.geometry.notchRect.height
         switch model.presentation {
@@ -147,6 +158,11 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
                 .padding(.bottom, 12)
                 .frame(width: model.alertSize.width, height: model.alertSize.height)
                 .transition(.notchExpanded(reduceMotion: reduceMotion))
+        case .files:
+            FilePicture(drop: model.drop, topHeight: notchHeight)
+                // Keeps its size, and the notch closes in around it.
+                .frame(width: FileDropModel.width, height: notchHeight + FileDropModel.height)
+                .transition(filesTransition)
         case .expanded:
             expanded
                 .padding(.top, notchHeight + NotchModel.topMargin)
