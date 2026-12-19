@@ -22,14 +22,14 @@ struct NotchStage {
             return true
         }
         let media = MediaModule(helper: .init(script: URL(filePath: "/"), library: URL(filePath: "/")))
-        media.receive(MediaMessage(
+        media.receive(MediaUpdate(players: [MediaMessage(
             title: "Song",
             artist: "Artist",
             isPlaying: true,
             duration: 600,
             elapsed: 10,
             artwork: artwork.tiffRepresentation
-        ))
+        )]))
         let registry = ModuleRegistry(modules: [media, TimerModule()] + modules, settings: settings)
         let model = NotchModel(
             geometry: NotchGeometry(
@@ -51,6 +51,8 @@ struct NotchStage {
             ExpandedPanelView(registry: registry)
         } tabBar: {
             ModuleTabBar(registry: registry)
+        } sideControls: {
+            ModuleSideControls(registry: registry)
         }.background(background))
         panel.orderFrontRegardless()
         self.model = model

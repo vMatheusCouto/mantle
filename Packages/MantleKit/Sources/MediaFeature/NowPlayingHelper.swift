@@ -11,15 +11,17 @@ public struct NowPlayingHelperLocation: Sendable {
 }
 
 enum MediaCommand: Sendable, Equatable {
-    case toggle, next, previous
+    case play, toggle, next, previous
     case seek(TimeInterval)
 
-    var line: String {
+    /// Names the player it is for, as another may become current meanwhile.
+    func line(for pid: Int32) -> String {
         switch self {
-        case .toggle: "toggle\n"
-        case .next: "next\n"
-        case .previous: "previous\n"
-        case .seek(let position): "seek \(position)\n"
+        case .play: "play \(pid)\n"
+        case .toggle: "toggle \(pid)\n"
+        case .next: "next \(pid)\n"
+        case .previous: "previous \(pid)\n"
+        case .seek(let position): "seek \(pid) \(position)\n"
         }
     }
 }
@@ -37,7 +39,7 @@ final class NowPlayingHelper {
     init(location: NowPlayingHelperLocation) { self.location = location }
 
     /// Finishes when the helper exits.
-    func messages() throws -> AsyncStream<MediaMessage> {
+    func messages() throws -> AsyncStream<MediaUpdate> {
         let process = Process()
         let output = Pipe()
         let input = Pipe()
@@ -66,8 +68,8 @@ final class NowPlayingHelper {
         }
     }
 
-    func send(_ command: MediaCommand) {
-        try? input?.write(contentsOf: Data(command.line.utf8))
+    func send(_ command: MediaCommand, to pid: Int32) {
+        try? input?.write(contentsOf: Data(command.line(for: pid).utf8))
     }
 
     func stop() {
@@ -83,7 +85,7 @@ private final class LineReader: @unchecked Sendable {
     private var buffer = LineBuffer()
     private let decoder = JSONDecoder()
 
-    func read(_ data: Data) -> [MediaMessage] {
-        buffer.append(data).compactMap { try? decoder.decode(MediaMessage.self, from: $0) }
+    func read(_ data: Data) -> [MediaUpdate] {
+        buffer.append(data).compactMap { try? decoder.decode(MediaUpdate.self, from: $0) }
     }
 }

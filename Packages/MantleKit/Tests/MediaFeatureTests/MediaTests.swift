@@ -16,8 +16,8 @@ struct MediaTests {
     }
 
     @Test func emptyMessageMeansNothingIsPlaying() throws {
-        let message = try JSONDecoder().decode(MediaMessage.self, from: Data("{}".utf8))
-        #expect(MediaState(message) == nil)
+        let update = try JSONDecoder().decode(MediaUpdate.self, from: Data(#"{"players":[{}]}"#.utf8))
+        #expect(MediaState(try #require(update.players.first)) == nil)
     }
 
     @Test func joinsLinesSplitAcrossReads() {

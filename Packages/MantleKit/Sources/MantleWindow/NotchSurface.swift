@@ -4,12 +4,13 @@ import SwiftUI
 
 /// The animated notch body. One shape morphs between every presentation, so
 /// transitions can be interrupted and redirected at any point.
-public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: View>: View {
+public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: View, SideControls: View>: View {
     private let model: NotchModel
     private let compact: Compact
     private let alert: Alert
     private let expanded: Expanded
     private let tabBar: TabBar
+    private let sideControls: SideControls
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var shared
 
@@ -18,13 +19,15 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
         @ViewBuilder compact: () -> Compact,
         @ViewBuilder alert: () -> Alert = { EmptyView() },
         @ViewBuilder expanded: () -> Expanded,
-        @ViewBuilder tabBar: () -> TabBar
+        @ViewBuilder tabBar: () -> TabBar,
+        @ViewBuilder sideControls: () -> SideControls = { EmptyView() }
     ) {
         self.model = model
         self.compact = compact()
         self.alert = alert()
         self.expanded = expanded()
         self.tabBar = tabBar()
+        self.sideControls = sideControls()
     }
 
     private var isExpanded: Bool { model.presentation == .expanded }
@@ -38,7 +41,19 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
 
     public var body: some View {
         VStack(spacing: NotchModel.tabBarSpacing) {
-            surface.zIndex(1)
+            surface
+                .background(alignment: .topLeading) {
+                    if isExpanded, model.hasSideControls {
+                        sideControls
+                            // Centered on the content, whatever the height of either.
+                            .frame(height: model.bodySize.height - model.geometry.notchRect.height - NotchModel.topMargin - NotchModel.bottomMargin)
+                            .padding(.top, model.geometry.notchRect.height + NotchModel.topMargin)
+                            // The body is drawn wider than it is, for the curves at the top.
+                            .offset(x: shape.topRadius - NotchModel.sideControlsWidth)
+                            .transition(sideControlsTransition)
+                    }
+                }
+                .zIndex(1)
             if isExpanded {
                 tabBar
                     .frame(height: NotchModel.tabBarHeight)
@@ -69,6 +84,15 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
     private var tabBarTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         let tucked = AnyTransition.offset(y: -20).combined(with: .scale(scale: 0.92, anchor: .top)).combined(with: .opacity)
+        return .asymmetric(
+            insertion: tucked.animation(Motion.expandHeight.delay(0.08)),
+            removal: tucked.animation(.smooth(duration: 0.14))
+        )
+    }
+
+    private var sideControlsTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let tucked = AnyTransition.offset(x: 20).combined(with: .scale(scale: 0.92, anchor: .trailing)).combined(with: .opacity)
         return .asymmetric(
             insertion: tucked.animation(Motion.expandHeight.delay(0.08)),
             removal: tucked.animation(.smooth(duration: 0.14))

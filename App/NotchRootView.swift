@@ -18,6 +18,8 @@ struct NotchRootView: View {
             ExpandedPanelView(registry: registry)
         } tabBar: {
             ModuleTabBar(registry: registry)
+        } sideControls: {
+            ModuleSideControls(registry: registry)
         }
         .contextMenu {
             Button("Settings…", action: openSettings)
@@ -34,6 +36,9 @@ struct NotchRootView: View {
         // Known before opening, so the panel opens at its final size.
         .onChange(of: registry.selectedModule?.id, initial: true) {
             model.adopt(registry.selectedModule)
+        }
+        .onChange(of: registry.selectedModule?.hasSideControls == true, initial: true) { _, hasSideControls in
+            withAnimation { model.hasSideControls = hasSideControls }
         }
         .onChange(of: registry.alertingModule?.alertID) { _, id in
             model.setHasAlert(id != nil)

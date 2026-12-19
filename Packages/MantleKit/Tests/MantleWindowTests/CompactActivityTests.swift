@@ -14,7 +14,7 @@ struct CompactActivityTests {
     @Test func sidesFitTheirContent() async throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let media = MediaModule(helper: .init(script: URL(filePath: "/"), library: URL(filePath: "/")))
-        media.receive(MediaMessage(title: "Song", isPlaying: true))
+        media.receive(MediaUpdate(players: [MediaMessage(title: "Song", isPlaying: true)]))
         let timer = TimerModule()
         timer.begin(minutes: 25)
         let calendar = CalendarModule()

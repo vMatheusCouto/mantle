@@ -150,6 +150,11 @@ private struct GeneralSettingsView: View {
                 }
                 Toggle("Show on displays without a notch", isOn: $settings.showsOnDisplaysWithoutNotch)
             }
+            Section("Media") {
+                Picker("Keep paused media for", selection: $settings.mediaStay) {
+                    ForEach(MediaStay.allCases) { Text($0.title).tag($0) }
+                }
+            }
             Section("Keyboard") {
                 shortcutPicker("Shortcut to open the notch", choices: NotchShortcut.opensNotch, selection: $settings.openShortcut)
                 shortcutPicker("Shortcut to open the clipboard", choices: NotchShortcut.opensClipboard, selection: $settings.clipboardShortcut)
@@ -177,6 +182,19 @@ private struct GeneralSettingsView: View {
             ForEach(choices) { shortcut in
                 (shortcut.symbols.map { Text(verbatim: $0) } ?? Text("None")).tag(shortcut.rawValue)
             }
+        }
+    }
+}
+
+extension MediaStay {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .none: "Don’t Keep"
+        case .oneMinute: "1 Minute"
+        case .fiveMinutes: "5 Minutes"
+        case .fifteenMinutes: "15 Minutes"
+        case .oneHour: "1 Hour"
+        case .always: "Until the Player Closes"
         }
     }
 }

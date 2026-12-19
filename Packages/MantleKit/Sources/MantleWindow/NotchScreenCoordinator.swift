@@ -7,7 +7,7 @@ import SwiftUI
 public final class NotchScreenCoordinator {
     /// Largest area the notch may grow into, anchored at the top center.
     /// The panel keeps this size, so animations never resize a window.
-    public static let canvasSize = CGSize(width: 480, height: 270)
+    public static let canvasSize = CGSize(width: 560, height: 270)
 
     private struct Display {
         let panel: NotchPanel
