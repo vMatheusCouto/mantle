@@ -1,11 +1,14 @@
 #!/bin/bash
 # Builds, signs, notarizes and packages Mantle into build/release.
 #
-# usage: Scripts/release.sh <version>      for example 2026.12.0-beta.1
+# usage: Scripts/release.sh <version> [--unnotarized]      for example 2026.12.0-beta.1
 #
 # Needs a Developer ID Application certificate, Config/Local.xcconfig with
 # DEVELOPMENT_TEAM and SPARKLE_PUBLIC_KEY, and notarization credentials saved
 # with: xcrun notarytool store-credentials mantle
+#
+# With --unnotarized it needs none of these. macOS then blocks the first
+# launch until the user allows it, and the build does not update itself.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,20 +17,52 @@ setting() { sed -nE "s/^$1 *= *([^ ]+).*/\1/p" Config/Local.xcconfig 2>/dev/null
 
 version="${1:-}"
 [[ "$version" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+(-beta\.[0-9]+)?$ ]] || fail "expected a version such as 2026.12.0-beta.1"
-team="$(setting DEVELOPMENT_TEAM)"
-[[ -n "$team" ]] || fail "set DEVELOPMENT_TEAM in Config/Local.xcconfig"
-[[ -n "$(setting SPARKLE_PUBLIC_KEY)" ]] || fail "set SPARKLE_PUBLIC_KEY in Config/Local.xcconfig"
-security find-identity -v -p codesigning | grep -q "Developer ID Application.*($team)" || fail "no Developer ID Application certificate for the team"
-xcrun notarytool history --keychain-profile mantle >/dev/null 2>&1 || fail "no notarization credentials named mantle"
 [[ -z "$(git status --porcelain)" ]] || fail "commit or remove local changes first"
 
 out="build/release"
 rm -rf "$out"
 mkdir -p "$out"
+build="$(git rev-list --count HEAD)"
+
+package() {
+    mkdir "$out/image"
+    ditto "$1" "$out/image/Mantle.app"
+    ln -s /Applications "$out/image/Applications"
+    image="$out/Mantle-$version.dmg"
+    hdiutil create -quiet -volname Mantle -srcfolder "$out/image" -format UDZO "$image"
+}
+
+if [[ "${2:-}" == "--unnotarized" ]]; then
+    xcodebuild -quiet -project Mantle.xcodeproj -scheme Mantle -configuration Release \
+        -derivedDataPath "$out/derived" -destination "generic/platform=macOS" build \
+        MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$build" \
+        CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= SPARKLE_PUBLIC_KEY= \
+        ENABLE_HARDENED_RUNTIME=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
+        DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES \
+        INSTALL_OWNER="$(id -un)" INSTALL_GROUP="$(id -gn)"
+    app="$out/derived/Build/Products/Release/Mantle.app"
+    # Debug symbols name folders of this Mac.
+    codesign -d --entitlements - --xml "$app" > "$out/app.entitlements" 2>/dev/null
+    library="$app/Contents/Frameworks/libNowPlayingBridge.dylib"
+    strip -S -x "$library" 2>/dev/null
+    codesign --force --sign - "$library"
+    codesign --force --sign - --entitlements "$out/app.entitlements" "$app"
+    codesign --verify --deep --strict "$app"
+    if grep -rqa "$HOME" "$app"; then fail "the app contains paths of this Mac"; fi
+    package "$app"
+    echo "$image"
+    exit
+fi
+
+team="$(setting DEVELOPMENT_TEAM)"
+[[ -n "$team" ]] || fail "set DEVELOPMENT_TEAM in Config/Local.xcconfig"
+[[ -n "$(setting SPARKLE_PUBLIC_KEY)" ]] || fail "set SPARKLE_PUBLIC_KEY in Config/Local.xcconfig"
+security find-identity -v -p codesigning | grep -q "Developer ID Application.*($team)" || fail "no Developer ID Application certificate for the team"
+xcrun notarytool history --keychain-profile mantle >/dev/null 2>&1 || fail "no notarization credentials named mantle"
 
 xcodebuild -project Mantle.xcodeproj -scheme Mantle -configuration Release \
     -derivedDataPath "$out/derived" -archivePath "$out/Mantle.xcarchive" archive \
-    MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" \
+    MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$build" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" \
     ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp
 
@@ -43,11 +78,7 @@ PLIST
 xcodebuild -exportArchive -archivePath "$out/Mantle.xcarchive" -exportPath "$out" -exportOptionsPlist "$out/export.plist"
 codesign --verify --deep --strict "$out/Mantle.app"
 
-mkdir "$out/image"
-ditto "$out/Mantle.app" "$out/image/Mantle.app"
-ln -s /Applications "$out/image/Applications"
-image="$out/Mantle-$version.dmg"
-hdiutil create -volname Mantle -srcfolder "$out/image" -format UDZO "$image"
+package "$out/Mantle.app"
 codesign --sign "Developer ID Application" --timestamp "$image"
 xcrun notarytool submit "$image" --keychain-profile mantle --wait
 xcrun stapler staple "$image"
