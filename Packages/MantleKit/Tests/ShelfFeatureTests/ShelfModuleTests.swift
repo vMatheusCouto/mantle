@@ -42,19 +42,16 @@ struct ShelfModuleTests {
 struct FileSelectionTests {
     private let ids = (0..<5).map { _ in UUID() }
 
-    @Test func clicksSelectLikeFinder() {
+    @Test func clicksAddAndRemoveWithoutHoldingKeys() {
         var selection = FileSelection()
         selection.click(ids[1], in: ids)
-        selection.click(ids[3], in: ids, shift: true)
-        #expect(selection.ids == Set(ids[1...3]))
-        selection.click(ids[0], in: ids, shift: true)
-        #expect(selection.ids == Set(ids[0...1]))
-        selection.click(ids[4], in: ids, command: true)
-        #expect(selection.ids == [ids[0], ids[1], ids[4]])
-        selection.click(ids[0], in: ids, command: true)
-        #expect(selection.ids == [ids[1], ids[4]])
-        selection.click(ids[2], in: ids)
-        #expect(selection.ids == [ids[2]])
+        selection.click(ids[3], in: ids)
+        #expect(selection.ids == [ids[1], ids[3]])
+        selection.click(ids[1], in: ids)
+        #expect(selection.ids == [ids[3]])
+        selection.click(ids[4], in: ids)
+        selection.click(ids[2], in: ids, extending: true)
+        #expect(selection.ids == Set(ids[2...4]))
     }
 
     @MainActor @Test func actionsApplyToTheWholeSelection() throws {
@@ -63,7 +60,7 @@ struct FileSelectionTests {
         module.add(["a", "b", "c"].map { URL(filePath: "/tmp/mantle-\($0).txt") })
         let items = module.items
         module.click(items[0])
-        module.click(items[1], command: true)
+        module.click(items[1])
         #expect(module.targets(of: items[0]) == [items[0], items[1]])
         #expect(module.targets(of: items[2]) == [items[2]])
         module.remove(module.targets(of: items[1]))

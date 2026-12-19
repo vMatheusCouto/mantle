@@ -13,7 +13,7 @@ struct NotchStage {
     let model: NotchModel
     let registry: ModuleRegistry
 
-    init(background: some View = Color.clear) throws {
+    init(background: some View = Color.clear, adding modules: [any NotchModule] = []) throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let settings = MantleSettings(defaults: defaults)
         settings.progressiveBlur = true
@@ -30,7 +30,7 @@ struct NotchStage {
             elapsed: 10,
             artwork: artwork.tiffRepresentation
         ))
-        let registry = ModuleRegistry(modules: [media, TimerModule()], settings: settings)
+        let registry = ModuleRegistry(modules: [media, TimerModule()] + modules, settings: settings)
         let model = NotchModel(
             geometry: NotchGeometry(
                 screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),

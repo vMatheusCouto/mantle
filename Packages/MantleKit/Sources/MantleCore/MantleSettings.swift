@@ -36,6 +36,9 @@ public final class MantleSettings {
     /// Name of the keyboard shortcut that opens the notch.
     public var openShortcut: String { didSet { defaults.set(openShortcut, forKey: Key.openShortcut) } }
 
+    /// Name of the keyboard shortcut that opens the clipboard history.
+    public var clipboardShortcut: String { didSet { defaults.set(clipboardShortcut, forKey: Key.clipboardShortcut) } }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key {
@@ -47,6 +50,7 @@ public final class MantleSettings {
         static let disabledModuleIDs = "disabledModuleIDs"
         static let moduleOrder = "moduleOrder"
         static let openShortcut = "openShortcut"
+        static let clipboardShortcut = "clipboardShortcut"
         static let panelWidth = "panelWidth"
         static let backgroundBlurStrength = "backgroundBlurStrength"
         static let playsHaptics = "playsHaptics"
@@ -65,6 +69,7 @@ public final class MantleSettings {
         let strength = defaults.object(forKey: Key.backgroundBlurStrength) as? Double ?? 0.5
         backgroundBlurStrength = min(max(strength, 0), 1)
         openShortcut = defaults.string(forKey: Key.openShortcut) ?? "none"
+        clipboardShortcut = defaults.string(forKey: Key.clipboardShortcut) ?? "optionV"
         playsHaptics = defaults.bool(forKey: Key.playsHaptics)
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
         compactHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.compactHiddenModuleIDs) ?? ["calendar"])

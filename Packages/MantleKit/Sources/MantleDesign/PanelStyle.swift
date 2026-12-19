@@ -8,6 +8,8 @@ public enum PanelStyle {
     /// Concentric with the corners of the panel.
     public static let tileRadius = NotchModel.cornerRadius - NotchModel.sideMargin
     public static let spacing: CGFloat = 16
+    public static let headerHeight: CGFloat = 24
+    public static let headerSpacing: CGFloat = 10
     public static let title = Font.system(size: 14, weight: .semibold)
     public static let detail = Font.system(size: 13)
     public static let caption = Font.system(size: 10, weight: .medium)

@@ -8,11 +8,13 @@ struct ClipboardItem: Identifiable, Sendable, Equatable {
         case image(Data)
     }
 
-    enum Section: Sendable { case text, images, files }
+    enum Section: Sendable { case text, images, colors, files }
 
     let id: UUID
     let content: Content
     let section: Section
+    /// Set when the text is nothing but a color, such as `#FF9500`.
+    let color: ClipboardColor?
 
     var byteCount: Int {
         switch content {
@@ -25,8 +27,9 @@ struct ClipboardItem: Identifiable, Sendable, Equatable {
     init(id: UUID = UUID(), content: Content) {
         self.id = id
         self.content = content
+        color = if case .text(let text) = content { ClipboardColor(text) } else { nil }
         section = switch content {
-        case .text: .text
+        case .text: color == nil ? .text : .colors
         case .image: .images
         case .files(let urls): urls.allSatisfy(Self.isImage) ? .images : .files
         }
@@ -49,15 +52,19 @@ struct ClipboardHistory: Sendable, Equatable {
         self.maximumBytes = maximumBytes
     }
 
-    mutating func insert(_ content: ClipboardItem.Content) {
-        if items.first?.content == content { return }
+    /// Returns whether the content was not already the most recent.
+    @discardableResult
+    mutating func insert(_ content: ClipboardItem.Content) -> Bool {
+        if items.first?.content == content { return false }
         items.removeAll { $0.content == content }
         items.insert(ClipboardItem(content: content), at: 0)
         if items.count > limit { items.removeLast(items.count - limit) }
         var bytes = items.reduce(0) { $0 + $1.byteCount }
         while bytes > maximumBytes, items.count > 1 { bytes -= items.removeLast().byteCount }
+        return true
     }
 
     mutating func remove(_ id: ClipboardItem.ID) { items.removeAll { $0.id == id } }
+    mutating func removeAll(in section: ClipboardItem.Section) { items.removeAll { $0.section == section } }
     mutating func removeAll() { items.removeAll() }
 }

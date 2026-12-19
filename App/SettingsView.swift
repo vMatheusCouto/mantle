@@ -151,11 +151,8 @@ private struct GeneralSettingsView: View {
                 Toggle("Show on displays without a notch", isOn: $settings.showsOnDisplaysWithoutNotch)
             }
             Section("Keyboard") {
-                Picker("Shortcut to open the notch", selection: $settings.openShortcut) {
-                    ForEach(NotchShortcut.allCases) { shortcut in
-                        (shortcut.symbols.map { Text(verbatim: $0) } ?? Text("None")).tag(shortcut.rawValue)
-                    }
-                }
+                shortcutPicker("Shortcut to open the notch", choices: NotchShortcut.opensNotch, selection: $settings.openShortcut)
+                shortcutPicker("Shortcut to open the clipboard", choices: NotchShortcut.opensClipboard, selection: $settings.clipboardShortcut)
             }
             Section("Pointer") {
                 Toggle("Open when hovering over the notch", isOn: $settings.opensOnHover)
@@ -173,6 +170,14 @@ private struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func shortcutPicker(_ title: LocalizedStringKey, choices: [NotchShortcut], selection: Binding<String>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(choices) { shortcut in
+                (shortcut.symbols.map { Text(verbatim: $0) } ?? Text("None")).tag(shortcut.rawValue)
+            }
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 import AppKit
 import MantleCore
+import MantleDesign
 import Observation
 import SwiftUI
 
@@ -16,6 +17,7 @@ public final class ShelfModule: NotchModule {
     public let id = "shelf"
     public let title: LocalizedStringResource = "File Dock"
     public let symbolName = "tray"
+    public let contentHeight = PanelStyle.headerHeight + PanelStyle.headerSpacing + PanelStyle.tileSize
 
     private(set) var items: [ShelfItem] = []
     var selection = FileSelection()
@@ -69,8 +71,10 @@ public final class ShelfModule: NotchModule {
         return true
     }
 
-    func click(_ item: ShelfItem, command: Bool = false, shift: Bool = false) {
-        selection.click(item.id, in: items.map(\.id), command: command, shift: shift)
+    var selectedItems: [ShelfItem] { items.filter { selection.ids.contains($0.id) } }
+
+    func click(_ item: ShelfItem, extending: Bool = false) {
+        selection.click(item.id, in: items.map(\.id), extending: extending)
     }
 
     func selectAll() { selection.selectAll(items.map(\.id)) }
@@ -78,7 +82,7 @@ public final class ShelfModule: NotchModule {
     /// What an action on an item applies to: the whole selection if the item
     /// is part of it, otherwise only the item.
     func targets(of item: ShelfItem) -> [ShelfItem] {
-        selection.ids.contains(item.id) ? items.filter { selection.ids.contains($0.id) } : [item]
+        selection.ids.contains(item.id) ? selectedItems : [item]
     }
 
     func remove(_ removed: [ShelfItem]) {

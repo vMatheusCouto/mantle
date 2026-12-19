@@ -19,6 +19,7 @@ public final class NotchScreenCoordinator {
     private let settings: MantleSettings
     private let makeContent: @MainActor (NotchModel) -> AnyView
     private var observer: NSObjectProtocol?
+    private var keyboard: (panel: KeyboardPanel, model: NotchModel, module: any KeyboardNavigable)?
 
     public init<Content: View>(
         settings: MantleSettings,
@@ -42,6 +43,7 @@ public final class NotchScreenCoordinator {
     }
 
     public func stop() {
+        endKeyboard()
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         for display in displays.values {
@@ -53,9 +55,56 @@ public final class NotchScreenCoordinator {
 
     /// Opens or closes the notch on the display with the pointer.
     public func toggle() {
-        let pointed = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
-        guard let model = (pointed?.displayID.flatMap { displays[$0] } ?? displays.values.first)?.model else { return }
+        guard let model = pointedDisplay?.model else { return }
         if model.presentation == .expanded { model.close() } else { model.open() }
+    }
+
+    private var pointedDisplay: Display? {
+        let pointed = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+        return pointed?.displayID.flatMap { displays[$0] } ?? displays.values.first
+    }
+
+    /// Opens the notch on one module and lets the keyboard control it until
+    /// the notch closes. Closes it if the keyboard already does.
+    public func toggleKeyboard(for module: any NotchModule & KeyboardNavigable, in registry: ModuleRegistry) {
+        if let keyboard { return keyboard.model.close() }
+        guard let display = pointedDisplay, registry.panelModules.contains(where: { $0.id == module.id }) else { return }
+        let model = display.model
+        registry.select(module.id)
+        module.setKeyboardActive(true)
+        // Known before opening, so the panel opens at its final size.
+        model.adopt(module)
+        model.open()
+
+        let panel = KeyboardPanel()
+        panel.onKey = { [weak model, weak module] key in
+            // Another tab may have been picked with the pointer.
+            guard let model, let module, registry.selectedModule === module else { return }
+            if module.handle(key) { model.close() }
+        }
+        panel.onCancel = { [weak model] in model?.close() }
+        panel.setFrameOrigin(NSPoint(x: display.panel.frame.midX, y: display.panel.frame.maxY - 1))
+        keyboard = (panel, model, module)
+        panel.makeKeyAndOrderFront(nil)
+        observeKeyboard(of: model)
+    }
+
+    private func observeKeyboard(of model: NotchModel) {
+        let isOpen = withObservationTracking { model.presentation == .expanded } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.keyboard?.model === model else { return }
+                self.observeKeyboard(of: model)
+            }
+        }
+        if !isOpen { endKeyboard() }
+    }
+
+    private func endKeyboard() {
+        guard let (panel, _, module) = keyboard else { return }
+        keyboard = nil
+        panel.onCancel = {}
+        panel.close()
+        module.setKeyboardActive(false)
     }
 
     private func observeSettings() {
@@ -95,6 +144,7 @@ public final class NotchScreenCoordinator {
         }
 
         for (id, display) in displays where !live.contains(id) {
+            if keyboard?.model === display.model { endKeyboard() }
             display.panel.close()
             display.backdrop?.close()
             displays[id] = nil

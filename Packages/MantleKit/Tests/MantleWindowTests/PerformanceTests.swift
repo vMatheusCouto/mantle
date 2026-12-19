@@ -2,6 +2,7 @@ import AppKit
 import MantleCore
 import SwiftUI
 import Testing
+@testable import ClipboardFeature
 @testable import MantleWindow
 @testable import StatusFeature
 
@@ -57,6 +58,51 @@ struct PerformanceTests {
         print("PERF \(result.frames) frames at \(result.rate.formatted(.number.precision(.fractionLength(0)))) Hz, dropped \(result.dropped), longest \((result.longest * 1000).formatted(.number.precision(.fractionLength(1)))) ms, CPU \(load.formatted(.percent.precision(.fractionLength(1))))")
         #expect(result.frames > 300)
         #expect(result.dropped == 0)
+    }
+
+    @Test func clipboardFollowsTheKeyboardWithoutDroppingFrames() async throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let clipboard = ClipboardModule(pasteboard: pasteboard)
+        for text in (0..<20).map({ "Copied line \($0)" }) + ["#34C759", "#FF9500"] {
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+            clipboard.captureIfChanged()
+        }
+        clipboard.section = .text
+        let stage = try NotchStage(adding: [clipboard])
+        defer { stage.panel.close() }
+        stage.registry.select(clipboard.id)
+        stage.model.adopt(clipboard)
+        try await Task.sleep(for: .seconds(1))
+        func measure(_ phase: String, _ body: () async throws -> Void) async throws {
+            let recorder = try #require(FrameRecorder(screen: .main))
+            try await body()
+            let result = recorder.stop()
+            print("PERF clipboard \(phase): \(result.frames) frames, dropped \(result.dropped), longest \((result.longest * 1000).formatted(.number.precision(.fractionLength(1)))) ms")
+            #expect(result.frames > 20)
+            #expect(result.dropped == 0, "\(phase)")
+        }
+        func press(_ keys: [NotchKey]) async throws {
+            for key in keys {
+                _ = clipboard.handle(key)
+                try await Task.sleep(for: .milliseconds(120))
+            }
+        }
+        for round in 1...3 {
+            try await measure("\(round) opening") {
+                clipboard.setKeyboardActive(true)
+                stage.model.open()
+                try await Task.sleep(for: .milliseconds(700))
+            }
+            try await measure("\(round) rows") { try await press(Array(repeating: .down, count: 8)) }
+            try await measure("\(round) sections") { try await press([.right, .right, .down, .left, .left]) }
+            try await measure("\(round) closing") {
+                stage.model.close()
+                clipboard.setKeyboardActive(false)
+                try await Task.sleep(for: .milliseconds(600))
+            }
+        }
     }
 
     @Test func accessoryEventsOpenWithoutDroppingFrames() async throws {

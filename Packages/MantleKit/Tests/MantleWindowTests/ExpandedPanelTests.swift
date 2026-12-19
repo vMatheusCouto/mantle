@@ -35,7 +35,7 @@ struct ExpandedPanelTests {
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
         let clipboard = ClipboardModule(pasteboard: pasteboard)
-        for text in ["https://example.com", "let notch = Notch()", "Meeting moved to 3 PM"] {
+        for text in ["https://example.com", "let notch = Notch()", "Meeting moved to 3 PM", "first line\n    second line that is long enough to be cut off at the end", "Rua das Flores, 123"] {
             pasteboard.clearContents()
             pasteboard.setString(text, forType: .string)
             clipboard.captureIfChanged()
@@ -98,6 +98,13 @@ struct ExpandedPanelTests {
             #expect(model.hoverSize.height <= NotchScreenCoordinator.canvasSize.height)
             try capture(panel, named: "panel-\(module.id)")
             expectSpokenNames(in: host, panel: module.id)
+            if module.id == clipboard.id {
+                clipboard.setKeyboardActive(true)
+                for _ in 0..<4 { _ = clipboard.handle(.down) }
+                try await Task.sleep(for: .milliseconds(500))
+                try capture(panel, named: "panel-clipboard-keyboard")
+                clipboard.setKeyboardActive(false)
+            }
         }
 
         timer.begin(minutes: 5)

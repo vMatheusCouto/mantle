@@ -13,13 +13,20 @@ struct MantleApp: App {
                 Button("Check for Updates…") { Updater.shared.checkForUpdates() }
             }
             Button("Quit Mantle") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
         } label: {
             MenuBarLabel(appDelegate: appDelegate)
         }
 
         Settings {
             SettingsView(settings: appDelegate.settings, registry: appDelegate.registry, activities: appDelegate.activities, access: appDelegate.activityAccess)
+        }
+        .commands {
+            // Quitting from here would also take the notch away, and without a
+            // Dock icon it would look like a crash.
+            CommandGroup(replacing: .appTermination) {
+                Button("Close Settings") { NSApp.keyWindow?.performClose(nil) }
+                    .keyboardShortcut("q")
+            }
         }
     }
 }

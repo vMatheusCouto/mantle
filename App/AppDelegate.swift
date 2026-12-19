@@ -15,13 +15,14 @@ import TimerFeature
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = MantleSettings()
     private let shelf = ShelfModule()
+    private let clipboard = ClipboardModule()
     private let timer = TimerModule()
     let activities = ActivityModule()
     var openSettings: () -> Void = {}
     private(set) lazy var activityAccess = ActivityAccess(module: activities)
     private(set) lazy var registry = ModuleRegistry(
         modules: Self.mediaModules + [
-            timer, CalendarModule(), activities, shelf, ClipboardModule(), StatusModule(), CallModule(), RecordingModule(),
+            timer, CalendarModule(), activities, shelf, clipboard, StatusModule(), CallModule(), RecordingModule(),
         ],
         settings: settings
     )
@@ -29,7 +30,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchRootView(model: model, registry: registry, shelf: shelf) { self?.openSettings() }
     }
 
-    private lazy var shortcut = GlobalShortcut { [weak self] in self?.coordinator.toggle() }
+    private lazy var shortcut = GlobalShortcut(id: 1) { [weak self] in self?.coordinator.toggle() }
+    private lazy var clipboardShortcut = GlobalShortcut(id: 2) { [weak self] in
+        guard let self else { return }
+        coordinator.toggleKeyboard(for: clipboard, in: registry)
+    }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         AppDependencyManager.shared.add(dependency: self.timer)
@@ -47,14 +52,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Updater.shared.start()
         registry.start()
         coordinator.start()
-        observeShortcut()
+        observeShortcuts()
     }
 
-    private func observeShortcut() {
-        let name = withObservationTracking { settings.openShortcut } onChange: { [weak self] in
-            Task { @MainActor in self?.observeShortcut() }
+    private func observeShortcuts() {
+        let (notch, history) = withObservationTracking {
+            // Leaves the keys to other apps while the clipboard is turned off.
+            let hasClipboard = registry.enabledModules.contains { $0.id == clipboard.id }
+            return (settings.openShortcut, hasClipboard ? settings.clipboardShortcut : "none")
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeShortcuts() }
         }
-        shortcut.register(NotchShortcut(rawValue: name) ?? .none)
+        shortcut.register(NotchShortcut(rawValue: notch) ?? .none)
+        clipboardShortcut.register(NotchShortcut(rawValue: history) ?? .none)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
