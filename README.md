@@ -6,7 +6,7 @@ Mantle turns the notch into a quiet place for live activities and quick tools. I
 
 > Mantle is in beta. Expect rough edges, and please [report them](https://github.com/vMatheusCouto/mantle/issues).
 
-[Watch the demo](https://github.com/vMatheusCouto/mantle/releases/download/v2026.12.0-beta.1/mantle-demo.mp4)
+https://github.com/user-attachments/assets/e1d0a8bc-7550-469f-9f09-70f271194e40
 
 | Media | Keep files | Share them |
 | --- | --- | --- |
