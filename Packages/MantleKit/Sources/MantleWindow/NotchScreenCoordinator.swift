@@ -19,6 +19,12 @@ public final class NotchScreenCoordinator {
     private let settings: MantleSettings
     private let makeContent: @MainActor (NotchModel) -> AnyView
     private var observer: NSObjectProtocol?
+    private lazy var fileDrags = FileDragMonitor { [weak self] in
+        self?.filesMoved(to: $0)
+    } ended: { [weak self] in
+        // The notch hears about a drop just after the button comes up.
+        self?.displays.values.forEach { $0.model.drop.end(after: .milliseconds(300)) }
+    }
     private var keyboard: (panel: KeyboardPanel, model: NotchModel, module: any KeyboardNavigable)?
 
     public init<Content: View>(
@@ -40,10 +46,25 @@ public final class NotchScreenCoordinator {
         }
         observeSettings()
         rebuild()
+        fileDrags.start()
+    }
+
+    private func filesMoved(to point: NSPoint) {
+        for display in displays.values {
+            let model = display.model, notch = model.geometry.notchRect
+            model.drop.moved(
+                to: CGPoint(x: point.x - notch.midX, y: notch.maxY - point.y),
+                closed: model.presentation == .files ? notch.size : model.bodySize,
+                notchHeight: notch.height,
+                isReadable: false
+            )
+            model.drop.followsOutsideDrag()
+        }
     }
 
     public func stop() {
         endKeyboard()
+        fileDrags.stop()
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
         for display in displays.values {

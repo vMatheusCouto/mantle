@@ -20,6 +20,8 @@ public final class ShelfModule: NotchModule {
     public let contentHeight = PanelStyle.headerHeight + PanelStyle.headerSpacing + PanelStyle.tileSize
 
     private(set) var items: [ShelfItem] = []
+    /// Files being dragged out, wherever they are over.
+    public internal(set) var draggedFiles: [URL] = []
     var selection = FileSelection()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var scopedIDs: Set<UUID> = []
@@ -83,6 +85,11 @@ public final class ShelfModule: NotchModule {
     /// is part of it, otherwise only the item.
     func targets(of item: ShelfItem) -> [ShelfItem] {
         selection.ids.contains(item.id) ? selectedItems : [item]
+    }
+
+    func beginDrag(of item: ShelfItem) -> [URL] {
+        draggedFiles = targets(of: item).map(\.url)
+        return draggedFiles
     }
 
     func remove(_ removed: [ShelfItem]) {

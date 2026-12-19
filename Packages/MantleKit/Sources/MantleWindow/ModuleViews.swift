@@ -79,29 +79,53 @@ public struct ExpandedPanelView: View {
 /// Floating glass capsule below the panel that switches modules.
 public struct ModuleTabBar: View {
     let registry: ModuleRegistry
+    let drop: FileDropModel?
     @Namespace private var selection
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(registry: ModuleRegistry) { self.registry = registry }
+    /// - Parameter drop: Turns the tabs into ways to send files picked up in the File Dock.
+    public init(registry: ModuleRegistry, drop: FileDropModel? = nil) {
+        self.registry = registry
+        self.drop = drop
+    }
 
     public var body: some View {
+        let sharing = drop.flatMap { $0.isFromDock && !$0.destinations.isEmpty ? $0 : nil }
         let modules = registry.panelModules
         let selected = registry.selectedModule?.id
-        if modules.count > 1 {
-            HStack(spacing: 0) {
-                ForEach(modules, id: \.id) { module in
-                    tab(for: module, isSelected: module.id == selected)
+        if modules.count > 1 || sharing != nil {
+            ZStack {
+                HStack(spacing: 0) {
+                    ForEach(modules, id: \.id) { module in
+                        tab(for: module, isSelected: module.id == selected)
+                    }
+                }
+                .fixedSize()
+                .opacity(sharing == nil ? 1 : 0)
+                if let drop {
+                    DestinationRow(drop: drop)
+                        .frame(width: drop.barWidth, height: FileDropModel.barHeight)
+                        .opacity(sharing == nil ? 0 : 1)
+                        .accessibilityHidden(sharing == nil)
                 }
             }
-            .padding(4)
+            .frame(
+                width: sharing?.barWidth ?? CGFloat(modules.count) * Self.tabSize.width + 8,
+                height: sharing == nil ? NotchModel.tabBarHeight : FileDropModel.barHeight
+            )
+            .clipShape(.capsule)
             // The tint keeps white symbols readable over bright windows.
             .glassEffect(.clear.tint(.black.opacity(0.12)).interactive(), in: .capsule)
+            .background { if sharing != nil { DropCatcher() } }
             .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: selected)
+            .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: sharing != nil)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Modules")
         }
     }
+
+    private static let tabSize = CGSize(width: 42, height: 32)
 
     private func tab(for module: any NotchModule, isSelected: Bool) -> some View {
         Button { registry.select(module.id) } label: {
@@ -109,7 +133,7 @@ public struct ModuleTabBar: View {
                 .symbolVariant(.fill)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.white.opacity(isSelected || contrast == .increased ? 1 : 0.65))
-                .frame(width: 42, height: 32)
+                .frame(width: Self.tabSize.width, height: Self.tabSize.height)
                 .background {
                     if isSelected {
                         Capsule().fill(.white.opacity(contrast == .increased ? 0.4 : 0.22)).matchedGeometryEffect(id: "selection", in: selection)

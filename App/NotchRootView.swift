@@ -1,4 +1,5 @@
 import MantleCore
+import MantleDesign
 import MantleWindow
 import ShelfFeature
 import SwiftUI
@@ -8,6 +9,7 @@ struct NotchRootView: View {
     let registry: ModuleRegistry
     let shelf: ShelfModule
     let openSettings: () -> Void
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         NotchSurface(model: model) {
@@ -17,7 +19,7 @@ struct NotchRootView: View {
         } expanded: {
             ExpandedPanelView(registry: registry)
         } tabBar: {
-            ModuleTabBar(registry: registry)
+            ModuleTabBar(registry: registry, drop: model.drop)
         } sideControls: {
             ModuleSideControls(registry: registry)
         }
@@ -26,12 +28,26 @@ struct NotchRootView: View {
             Divider()
             Button("Quit Mantle") { NSApp.terminate(nil) }
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            acceptsFiles && shelf.add(urls)
-        } isTargeted: { isTargeted in
-            guard isTargeted, acceptsFiles else { return }
-            registry.select(shelf.id)
-            model.open()
+        .onDrop(of: [.fileURL], delegate: FileDropDelegate(
+            model: model,
+            canvasWidth: NotchScreenCoordinator.canvasSize.width,
+            acceptsFiles: acceptsFiles,
+            receive: receive
+        ))
+        .onChange(of: acceptsFiles, initial: true) { model.drop.isEnabled = acceptsFiles }
+        .onChange(of: model.drop.isNear) { _, isNear in
+            guard isNear else { return }
+            model.drop.destinations = FileSender.destinations(for: [])
+            Task { await FilePreview.warmUp() }
+        }
+        .onChange(of: shelf.draggedFiles) { _, files in
+            guard !files.isEmpty else { return model.drop.end() }
+            model.drop.destinations = FileSender.destinations(for: files)
+            model.drop.beginFromDock()
+        }
+        .onChange(of: model.drop.isActive) { _, isActive in
+            model.setHasFiles(isActive)
+            if isActive { showFiles() }
         }
         // Known before opening, so the panel opens at its final size.
         .onChange(of: registry.selectedModule?.id, initial: true) {
@@ -45,6 +61,36 @@ struct NotchRootView: View {
         }
         .onChange(of: registry.activeModule != nil, initial: true) { _, isActive in
             model.setHasActivity(isActive)
+        }
+    }
+
+    private func showFiles() {
+        Task {
+            var files = NSPasteboard.draggedFiles
+            // Access can arrive a moment after the files do.
+            for _ in 0..<20 where !files.allSatisfy({ FileManager.default.isReadableFile(atPath: $0.path) }) {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard model.drop.isActive else { return }
+                files = NSPasteboard.draggedFiles
+            }
+            guard let first = files.first else { return }
+            let accepting = FileSender.destinations(for: files)
+            if accepting.map(\.id) != model.drop.destinations.map(\.id) { model.drop.destinations = accepting }
+            let title = files.count > 1 ? String(localized: "\(files.count) files") : first.lastPathComponent
+            let size = CGSize(width: FileDropModel.width, height: model.geometry.notchRect.height + FileDropModel.height)
+            let preview = await FilePreview.load(files, title: title, size: size, scale: displayScale)
+            if model.drop.isActive { model.drop.preview = preview }
+        }
+    }
+
+    private func receive(_ urls: [URL], target: FileDropModel.Target) {
+        switch target {
+        case .keep:
+            shelf.add(urls)
+            registry.select(shelf.id)
+        case .send(let index):
+            guard model.drop.destinations.indices.contains(index) else { return }
+            FileSender.send(urls, to: model.drop.destinations[index])
         }
     }
 

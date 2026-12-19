@@ -67,7 +67,9 @@ private struct ShelfTile: View {
             }
             .overlay {
                 FileDragSource {
-                    module.targets(of: item).map(\.url)
+                    module.beginDrag(of: item)
+                } onDragEnd: {
+                    module.draggedFiles = []
                 } onClick: { modifiers, count in
                     module.click(item, extending: modifiers.contains(.shift))
                     // The first click of the two changed the selection; this put it back.
