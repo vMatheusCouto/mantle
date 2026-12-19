@@ -4,11 +4,18 @@ A native, open source dynamic notch for macOS.
 
 Mantle turns the notch into a quiet place for live activities and quick tools. It is built with Swift 6, SwiftUI and AppKit, and works on displays without a notch too.
 
-> Mantle is in early development. There is no release yet.
+> Mantle is in beta. Expect rough edges, and please [report them](https://github.com/vMatheusCouto/mantle/issues).
+
+https://github.com/user-attachments/assets/e1d0a8bc-7550-469f-9f09-70f271194e40
+
+| Media | Keep files | Share them |
+| --- | --- | --- |
+| ![Media controls in the open notch](docs/images/media.jpg) | ![A photo dragged to the notch](docs/images/drop.jpg) | ![A photo dragged from the file dock to the share bar](docs/images/share.jpg) |
 
 ## Features
 
 - **Compact activities** beside the notch: media, timer, upcoming events, file dock, calls, screen recording, status changes and activities from other apps
+- **Files in hand**: drag files to the notch to keep them there, or send them with AirDrop or Blip
 - **Expanded panel** with a media player, timer, calendar, file dock and clipboard history
 - **Private by design**: clipboard history stays in memory, and calendar events never leave your Mac
 - **Customizable**: choose and reorder modules, set how the notch opens, and turn on progressive blur inside or around it
@@ -16,12 +23,19 @@ Mantle turns the notch into a quiet place for live activities and quick tools. I
 
 Available in English and Brazilian Portuguese.
 
-## Requirements
+## Installing
 
-- macOS 26 or later
-- Xcode 26 or later to build
+Requires macOS 26 or later.
+
+1. Download the latest `.dmg` from [Releases](https://github.com/vMatheusCouto/mantle/releases) and drag Mantle to Applications
+2. Open Mantle. macOS blocks it, because betas are not notarized by Apple yet
+3. Go to System Settings → Privacy & Security, scroll down and click **Open Anyway**
+
+Betas do not update themselves. Watch the repository for new releases.
 
 ## Building
+
+Requires Xcode 26 or later.
 
 ```sh
 git clone https://github.com/vMatheusCouto/mantle.git
