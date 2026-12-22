@@ -19,18 +19,24 @@ struct CalendarEvent: Identifiable, Sendable, Equatable {
 
 /// Which event matters now, and when that answer changes next.
 struct Agenda: Sendable, Equatable {
-    static let leadTime: TimeInterval = 15 * 60
     static let graceTime: TimeInterval = 5 * 60
 
     var events: [CalendarEvent] = []
+    /// How long before its start an event appears.
+    var leadTime: TimeInterval = 15 * 60
 
     private var timed: [CalendarEvent] { events.filter { !$0.isAllDay } }
 
     /// The event to announce in the compact notch.
     func upcoming(at now: Date) -> CalendarEvent? {
         timed
-            .filter { now >= $0.start - Self.leadTime && now < min($0.start + Self.graceTime, $0.end) }
+            .filter { now >= $0.start - leadTime && now < min($0.start + Self.graceTime, $0.end) }
             .min { abs($0.start.timeIntervalSince(now)) < abs($1.start.timeIntervalSince(now)) }
+    }
+
+    /// The event that a boundary from `nextChange` belongs to, if it is news.
+    func announced(at date: Date) -> CalendarEvent? {
+        timed.first { $0.start == date } ?? timed.first { $0.start - leadTime == date }
     }
 
     /// Events still worth listing, in order.
@@ -40,7 +46,7 @@ struct Agenda: Sendable, Equatable {
 
     func nextChange(after now: Date) -> Date? {
         timed
-            .flatMap { [$0.start - Self.leadTime, $0.start, $0.start + Self.graceTime, $0.end] }
+            .flatMap { [$0.start - leadTime, $0.start, $0.start + Self.graceTime, $0.end] }
             .filter { $0 > now }
             .min()
     }

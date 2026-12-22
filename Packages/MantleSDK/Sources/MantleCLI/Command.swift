@@ -28,6 +28,7 @@ enum Command: Equatable {
       --countdown <seconds>
       --priority <level>     low, normal or high
       --stale-after <seconds>
+      --open <yes|no>        open the notch for a moment to show it
     """
 
     init(arguments: [String]) throws {
@@ -114,6 +115,11 @@ enum Command: Equatable {
         case let level?: throw UsageError(message: "unknown priority: \(level)")
         }
         activity.staleAfter = try options.number("stale-after")
+        switch options.take("open") {
+        case nil, "no": break
+        case "yes": activity.opensNotch = true
+        case let value?: throw UsageError(message: "--open needs yes or no, not \(value)")
+        }
         return activity
     }
 }

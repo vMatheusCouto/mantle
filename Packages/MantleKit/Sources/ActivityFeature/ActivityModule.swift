@@ -13,6 +13,10 @@ public final class ActivityModule: NotchModule {
     public let symbolName = "app.badge"
 
     private(set) var store = ActivityStore()
+    private let announcement = Announcement<PostedActivity.ID>()
+    /// Keeps one app from opening the notch again and again.
+    @ObservationIgnored private var lastAnnounced: [String: Date] = [:]
+    static let announcementGap: TimeInterval = 5
     /// Everyone who has posted, so people can block a sender in Settings.
     public private(set) var knownSources: [String]
     public private(set) var blockedSources: Set<String>
@@ -52,6 +56,16 @@ public final class ActivityModule: NotchModule {
     public var compactLeading: some View { ActivityIcon(activity: store.current?.activity) }
     public var compactTrailing: some View { ActivityProgressView(progress: store.current?.activity.progress) }
     public var expanded: some View { ActivityPanel(module: self) }
+
+    public var alertID: String? { announced == nil ? nil : "\(announcement.count)" }
+    @ViewBuilder public var alert: some View {
+        if let announced { ActivityAlert(activity: announced) }
+    }
+
+    private var announced: Activity? {
+        guard let id = announcement.value else { return nil }
+        return store.items.first { $0.id == id }?.activity
+    }
 
     public func start() {
         isStarted = true
@@ -97,7 +111,14 @@ public final class ActivityModule: NotchModule {
         }
         remember(source)
         scheduleExpiry()
+        if activity.opensNotch { announce(.init(source: source, activity: activity.id)) }
         return nil
+    }
+
+    func announce(_ id: PostedActivity.ID, at date: Date = .now) {
+        if let last = lastAnnounced[id.source], date < last.addingTimeInterval(Self.announcementGap) { return }
+        lastAnnounced[id.source] = date
+        announcement.show(id, for: .seconds(6))
     }
 
     public func end(_ id: String, source: String) {

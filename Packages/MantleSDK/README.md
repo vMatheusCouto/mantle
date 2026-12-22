@@ -49,6 +49,7 @@ try await mantle.end("export")
 | `progress` | `.indeterminate`, `.determinate(0...1)` or `.countdown(until:)` |
 | `priority` | `.low`, `.normal` or `.high` |
 | `staleAfter` | Seconds without an update before Mantle removes it. One hour by default, one day at most |
+| `opensNotch` | Opens the notch for a moment to show this update, at most once every 5 seconds. For news people wait for |
 
 An app can show up to 8 activities at once.
 

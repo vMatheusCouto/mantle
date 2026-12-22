@@ -1,18 +1,19 @@
 import ActivityFeature
 import MantleCore
-import ServiceManagement
+import StatusFeature
 import SwiftUI
 
 struct SettingsView: View {
     let settings: MantleSettings
     let registry: ModuleRegistry
     let activities: ActivityModule
+    let levels: LevelsModule
     let access: ActivityAccess
 
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
-                GeneralSettingsView(settings: settings)
+                GeneralSettingsView(settings: settings, registry: registry, levels: levels)
             }
             Tab("Appearance", systemImage: "paintbrush") {
                 AppearanceSettingsView(settings: settings)
@@ -124,7 +125,7 @@ private struct ModuleSettingsView: View {
                 Text("Drag to change the order of the modules in the notch.")
             }
             Section("Show beside the closed notch") {
-                ForEach(registry.enabledModules.filter(\.hasCompact), id: \.id) { module in
+                ForEach(registry.enabledModules.filter { $0.hasCompact && !$0.isOptIn }, id: \.id) { module in
                     Toggle(isOn: $registry[showsCompact: module.id]) {
                         Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -133,12 +134,28 @@ private struct ModuleSettingsView: View {
                     .controlSize(.small)
                 }
             }
+            Section {
+                ForEach(registry.enabledModules.filter(\.hasAlerts), id: \.id) { module in
+                    Toggle(isOn: $registry[showsAlerts: module.id]) {
+                        Label { Text(module.title) } icon: { Image(systemName: module.symbolName) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                }
+            } header: {
+                Text("Open the notch for news")
+            } footer: {
+                Text("Opens for a few seconds, such as when a timer ends or a call starts.")
+            }
         }
     }
 }
 
 private struct GeneralSettingsView: View {
     @Bindable var settings: MantleSettings
+    @Bindable var registry: ModuleRegistry
+    let levels: LevelsModule
     @State private var loginItem = LoginItem()
 
     var body: some View {
@@ -153,6 +170,29 @@ private struct GeneralSettingsView: View {
             Section("Media") {
                 Picker("Keep paused media for", selection: $settings.mediaStay) {
                     ForEach(MediaStay.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            Section("Calendar") {
+                Picker("Show events before they start", selection: $settings.calendarLeadMinutes) {
+                    ForEach(MantleSettings.calendarLeadChoices, id: \.self) { minutes in
+                        Text(Duration.seconds(minutes * 60), format: .units(allowed: [.minutes], width: .wide)).tag(minutes)
+                    }
+                }
+            }
+            Section("Volume and Brightness") {
+                Toggle(isOn: $registry[isEnabled: levels.id]) {
+                    Text("Show in the notch")
+                    Text("Appears beside the notch as you change them.")
+                }
+                Toggle(isOn: $settings.replacesSystemLevels) {
+                    Text("Replace the macOS indicator")
+                    Text("Mantle answers the volume and brightness keys, so you see only one bar.")
+                }
+                .disabled(!registry[isEnabled: levels.id])
+                if levels.needsPermission {
+                    LabeledContent("Allow Mantle in Accessibility to finish.") {
+                        Button("Open System Settings") { levels.openPermissionSettings() }
+                    }
                 }
             }
             Section("Keyboard") {
@@ -175,6 +215,11 @@ private struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { levels.refreshPermission() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            levels.refreshPermission()
+        }
+        .task(id: levels.needsPermission) { await levels.waitForPermission() }
     }
 
     private func shortcutPicker(_ title: LocalizedStringKey, choices: [NotchShortcut], selection: Binding<String>) -> some View {
@@ -199,35 +244,15 @@ extension MediaStay {
     }
 }
 
-@MainActor
-@Observable
-private final class LoginItem {
-    private var isRegistered = SMAppService.mainApp.status == .enabled
-    private(set) var error: String?
-
-    var isOn: Bool {
-        get { isRegistered }
-        set {
-            do {
-                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                error = nil
-            } catch {
-                self.error = error.localizedDescription
-            }
-            isRegistered = SMAppService.mainApp.status == .enabled
-        }
-    }
-}
-
 extension ModuleRegistry {
-    fileprivate subscript(isEnabled id: String) -> Bool {
-        get { enabledModules.contains { $0.id == id } }
-        set { setEnabled(newValue, id: id) }
-    }
-
     fileprivate subscript(showsCompact id: String) -> Bool {
         get { showsCompact(id) }
         set { setShowsCompact(newValue, id: id) }
+    }
+
+    fileprivate subscript(showsAlerts id: String) -> Bool {
+        get { showsAlerts(id) }
+        set { setShowsAlerts(newValue, id: id) }
     }
 }
 

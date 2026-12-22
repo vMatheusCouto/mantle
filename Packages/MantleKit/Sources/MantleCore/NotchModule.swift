@@ -6,6 +6,8 @@ public enum ActivityPriority: Int, Sendable, Comparable {
     case normal = 50
     case elevated = 75
     case critical = 100
+    /// Answers something the person just did.
+    case immediate = 120
 
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
@@ -35,6 +37,8 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     var hasCompact: Bool { get }
     /// Whether the module has a tab in the expanded panel.
     var hasPanel: Bool { get }
+    /// Whether the module stays off until the user turns it on.
+    var isOptIn: Bool { get }
 
     @ViewBuilder var compactLeading: CompactLeading { get }
     @ViewBuilder var compactTrailing: CompactTrailing { get }
@@ -44,6 +48,8 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     /// tabs. The module decides when it ends. Must be observable.
     var alertID: String? { get }
     @ViewBuilder var alert: Alert { get }
+    /// Whether the module ever shows such an event.
+    var hasAlerts: Bool { get }
 
     /// Whether `sideControls` has something to show. Must be observable.
     var hasSideControls: Bool { get }
@@ -58,7 +64,9 @@ extension NotchModule {
     public var contentHeight: CGFloat { 96 }
     public var hasCompact: Bool { true }
     public var hasPanel: Bool { true }
+    public var isOptIn: Bool { false }
     public var alertID: String? { nil }
+    public var hasAlerts: Bool { Alert.self != EmptyView.self }
     public var hasSideControls: Bool { false }
 }
 

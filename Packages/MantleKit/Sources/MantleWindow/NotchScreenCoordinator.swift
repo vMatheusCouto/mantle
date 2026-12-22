@@ -91,6 +91,11 @@ public final class NotchScreenCoordinator {
         if model.presentation == .expanded { model.close() } else { model.open() }
     }
 
+    /// Whether a closed notch is on screen to show something beside it.
+    public var hasClosedNotch: Bool {
+        displays.values.contains { $0.model.presentation != .expanded && $0.model.presentation != .files }
+    }
+
     private var pointedDisplay: Display? {
         let pointed = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
         return pointed?.displayID.flatMap { displays[$0] } ?? displays.values.first

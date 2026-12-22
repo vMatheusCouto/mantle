@@ -62,7 +62,7 @@ struct MotionCaptureTests {
 }
 
 /// Frames are only touched on `queue`.
-private final class Recorder: NSObject, SCStreamOutput, @unchecked Sendable {
+final class Recorder: NSObject, SCStreamOutput, @unchecked Sendable {
     let queue = DispatchQueue(label: "motion-capture")
     private(set) var frames: [(time: Double, image: CGImage)] = []
 

@@ -37,7 +37,7 @@ public final class NotchModel {
     public let drop = FileDropModel()
 
     private var contentHeight: CGFloat = 96
-    private var isPointerInside = false
+    public private(set) var isPointerInside = false
 
     private var machine = NotchStateMachine()
     @ObservationIgnored public let settings: MantleSettings
@@ -125,7 +125,8 @@ public final class NotchModel {
     public func pointerEntered() {
         isPointerInside = true
         hoverTask?.cancel()
-        guard settings.opensOnHover, presentation != .expanded else { return }
+        // A short event may have buttons, so it stays under the pointer.
+        guard settings.opensOnHover, presentation != .expanded, presentation != .peek else { return }
         schedule(after: .seconds(settings.hoverDelay), event: .open)
     }
 

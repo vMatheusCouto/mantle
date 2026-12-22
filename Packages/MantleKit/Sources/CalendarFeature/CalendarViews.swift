@@ -33,9 +33,42 @@ struct CalendarCompactTime: View {
 }
 
 extension CalendarCompactTime {
-    static func remaining(until start: Date, from now: Date) -> String {
+    static func remaining(until start: Date, from now: Date, width: Duration.UnitsFormatStyle.UnitWidth = .narrow) -> String {
         let minutes = max(1, (start.timeIntervalSince(now) / 60).rounded(.up))
-        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: width))
+    }
+}
+
+struct CalendarAlert: View {
+    let event: CalendarEvent
+    let onJoin: () -> Void
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        MantleDesign.EventRow(
+            EventSymbol("\(Calendar.current.component(.day, from: event.start)).calendar", tint: event.color.swiftUI),
+            title: Text(verbatim: event.title),
+            detail: detail
+        ) {
+            if let link = event.link {
+                Button {
+                    openURL(link)
+                    onJoin()
+                } label: {
+                    Text("Join").foregroundStyle(.white)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.green)
+            }
+        }
+    }
+
+    private var detail: Text {
+        let now = Date.now
+        let when = event.start.timeIntervalSince(now) < 30
+            ? Text("Starting now") : Text("In \(CalendarCompactTime.remaining(until: event.start, from: now, width: .abbreviated))")
+        guard event.link == nil, let location = event.location, !location.isEmpty else { return when }
+        return Text("\(when) · \(location)")
     }
 }
 

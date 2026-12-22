@@ -82,6 +82,14 @@ struct NotchModelTests {
         #expect(model.presentation == .idle)
     }
 
+    @Test func pointingAtAShortEventKeepsItsButtons() async throws {
+        let model = try makeModel(hoverDelay: 0)
+        model.setHasAlert(true)
+        model.pointerEntered()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(model.presentation == .peek)
+    }
+
     @Test func hoverAreaCoversTheTabBarOnlyWhileOpen() throws {
         let model = try makeModel(hoverDelay: 0)
         #expect(model.hoverSize == model.bodySize)

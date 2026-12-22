@@ -11,7 +11,7 @@ final class AudioOutputMonitor {
     }
 
     private var listener: AudioObjectPropertyListenerBlock?
-    private static func address(
+    static func address(
         _ selector: AudioObjectPropertySelector,
         scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
     ) -> AudioObjectPropertyAddress {
@@ -66,7 +66,7 @@ final class AudioOutputMonitor {
         return (name ?? nil)?.takeRetainedValue() as String? ?? ""
     }
 
-    private static func read<Value>(
+    static func read<Value>(
         _ object: AudioObjectID,
         _ address: AudioObjectPropertyAddress,
         default initial: Value

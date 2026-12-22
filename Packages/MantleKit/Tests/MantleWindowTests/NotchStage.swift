@@ -47,6 +47,8 @@ struct NotchStage {
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         panel.contentView = NSHostingView(rootView: NotchSurface(model: model) {
             CompactActivityView(registry: registry, model: model)
+        } alert: {
+            AlertView(registry: registry)
         } expanded: {
             ExpandedPanelView(registry: registry)
         } tabBar: {

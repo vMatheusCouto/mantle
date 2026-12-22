@@ -18,11 +18,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let clipboard = ClipboardModule()
     private let timer = TimerModule()
     let activities = ActivityModule()
+    private(set) lazy var calendar = CalendarModule(settings: settings)
+    private(set) lazy var levels = LevelsModule(settings: settings)
     var openSettings: () -> Void = {}
     private(set) lazy var activityAccess = ActivityAccess(module: activities)
     private(set) lazy var registry = ModuleRegistry(
         modules: Self.mediaModules(settings: settings) + [
-            timer, CalendarModule(), activities, shelf, clipboard, StatusModule(), CallModule(), RecordingModule(),
+            timer, calendar, activities, shelf, clipboard, StatusModule(), CallModule(), RecordingModule(), levels,
         ],
         settings: settings
     )
@@ -50,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Updater.shared.start()
+        levels.canShow = { [weak self] in self?.coordinator.hasClosedNotch ?? false }
         registry.start()
         coordinator.start()
         observeShortcuts()

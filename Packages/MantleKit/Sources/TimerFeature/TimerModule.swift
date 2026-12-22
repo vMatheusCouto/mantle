@@ -11,6 +11,7 @@ public final class TimerModule: NotchModule {
     public let symbolName = "timer"
 
     private(set) var countdown = Countdown()
+    private let announcement = Announcement<TimeInterval>()
     @ObservationIgnored private var completion: Task<Void, Never>?
 
     public init() {}
@@ -26,6 +27,11 @@ public final class TimerModule: NotchModule {
     public var compactLeading: some View { TimerCompactIcon(phase: countdown.phase) }
     public var compactTrailing: some View { CountdownText(phase: countdown.phase) }
     public var expanded: some View { TimerPanel(module: self) }
+
+    public var alertID: String? { announcement.value == nil ? nil : "\(announcement.count)" }
+    @ViewBuilder public var alert: some View {
+        if let duration = announcement.value { TimerAlert(duration: duration, module: self) }
+    }
 
     public func start() {}
     public func stop() { reset() }
@@ -44,21 +50,33 @@ public final class TimerModule: NotchModule {
         scheduleCompletion()
     }
 
-    func reset() {
+    func repeatTimer() {
+        countdown.start(countdown.duration, now: .now)
+        scheduleCompletion()
+    }
+
+    public func reset() {
         countdown.reset()
         scheduleCompletion()
+    }
+
+    /// Ends the countdown early, as if its time had passed.
+    public func finish() {
+        countdown.finish()
+        announcement.show(countdown.duration, for: .seconds(10))
     }
 
     /// One wakeup at the end date. The countdown itself is drawn by the system.
     private func scheduleCompletion() {
         completion?.cancel()
         completion = nil
+        announcement.end()
         guard case .running(let end) = countdown.phase else { return }
         completion = Task { [weak self] in
             // Continuous time keeps counting while the Mac sleeps.
             try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow), clock: .continuous)
             guard !Task.isCancelled, let self else { return }
-            self.countdown.finish()
+            self.finish()
             NSSound(named: "Glass")?.play()
         }
     }

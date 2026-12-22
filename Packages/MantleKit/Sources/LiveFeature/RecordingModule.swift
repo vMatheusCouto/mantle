@@ -12,7 +12,10 @@ public final class RecordingModule: NotchModule {
     public let symbolName = "record.circle"
     public let hasPanel = false
 
+    static let shortestAnnounced: TimeInterval = 5
     private(set) var startDate: Date?
+    /// Only the end is announced. An event at the start would be in the recording.
+    private let announcement = Announcement<TimeInterval>()
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
@@ -26,6 +29,11 @@ public final class RecordingModule: NotchModule {
         if let startDate { ElapsedTime(since: startDate).foregroundStyle(.red) }
     }
     public var expanded: some View { EmptyView() }
+
+    public var alertID: String? { announcement.value == nil ? nil : "\(announcement.count)" }
+    @ViewBuilder public var alert: some View {
+        if let duration = announcement.value { RecordingAlert(duration: duration) }
+    }
 
     public func start() {
         // Without the system call there is nothing to show.
@@ -47,6 +55,7 @@ public final class RecordingModule: NotchModule {
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         observers = []
         startDate = nil
+        announcement.end()
     }
 
     /// macOS posts no event for this. Asking is cheap, and the tolerance lets
@@ -67,8 +76,15 @@ public final class RecordingModule: NotchModule {
     }
 
     func update(isRecording: Bool, at date: Date = .now) {
-        if isRecording, startDate == nil { startDate = date }
-        if !isRecording, startDate != nil { startDate = nil }
+        if isRecording, startDate == nil {
+            startDate = date
+            announcement.end()
+        } else if !isRecording, let start = startDate {
+            startDate = nil
+            // Screenshots and checks by other apps also count for a moment.
+            let duration = date.timeIntervalSince(start)
+            if duration >= Self.shortestAnnounced { announcement.show(duration) }
+        }
     }
 }
 

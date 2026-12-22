@@ -19,6 +19,7 @@ struct CommandTests {
         ["post", "--id", "a"],
         ["post", "--id", "a", "--title", "t", "--progress", "2"],
         ["post", "--id", "a", "--title", "t", "--bogus", "x"],
+        ["post", "--id", "a", "--title", "t", "--open", "maybe"],
         ["run", "--title", "t"],
         ["end"],
         ["dance"],

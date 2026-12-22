@@ -24,10 +24,12 @@ struct AgentEventTests {
         #expect(waiting.id == working.id)
         #expect(waiting.subtitle == "Allow this command?")
         #expect(waiting.priority == .high)
+        #expect(waiting.opensNotch && !working.opensNotch)
 
         let finished = try #require(try activity("Stop"))
         #expect(finished.progress == nil)
         #expect(finished.staleAfter == 10)
+        #expect(finished.opensNotch)
         #expect(try command(#"{"hook_event_name":"SessionEnd","session_id":"s1"}"#) == .end("agent-s1"))
     }
 
