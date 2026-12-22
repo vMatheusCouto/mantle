@@ -48,7 +48,19 @@ public final class NotchModel {
         self.settings = settings
     }
 
-    public var presentation: NotchPresentation { machine.presentation }
+    /// Activities stay out of the way of a full-screen app until the pointer
+    /// reaches the notch. Short events and an open notch still show.
+    public var presentation: NotchPresentation {
+        let presentation = machine.presentation
+        return presentation == .compact && isTuckedAway ? .idle : presentation
+    }
+
+    /// Whether the display shows a full-screen app.
+    public var isFullScreen = false
+    private var isTuckedAway: Bool { isFullScreen && !isPointerInside }
+    /// A drawn notch has no hardware to blend into, so it leaves entirely.
+    public var isHidden: Bool { isTuckedAway && !geometry.hasHardwareNotch && presentation == .idle }
+
     /// Sizes the expanded panel for the selected module.
     public func adopt(_ module: (any NotchModule)?) {
         contentHeight = module?.contentHeight ?? 96

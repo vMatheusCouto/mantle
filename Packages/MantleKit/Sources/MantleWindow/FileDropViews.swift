@@ -25,6 +25,9 @@ struct FilePicture: View {
             Image(decorative: drop.preview?.image ?? Self.blank, scale: displayScale)
                 .resizable()
                 .opacity(drop.preview == nil ? 0 : 1)
+                // Only the picture fades. Animating the text along with it drops
+                // frames as the notch opens.
+                .animation(.smooth(duration: 0.2), value: drop.preview != nil)
         }
         .overlay(alignment: .top) {
             LinearGradient(
@@ -54,7 +57,6 @@ struct FilePicture: View {
             .padding(.bottom, 18)
         }
         .animation(.smooth(duration: 0.2), value: sends)
-        .animation(.smooth(duration: 0.2), value: drop.preview != nil)
     }
 }
 
