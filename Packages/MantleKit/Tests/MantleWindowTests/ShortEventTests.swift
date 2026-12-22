@@ -85,11 +85,23 @@ struct ShortEventTests {
         activity.opensNotch = true
         activities.publish(activity, source: "agent")
         try await expectEvent(from: activities, in: stage, named: "activity")
-        activities.publish(activity, source: "agent")
-        #expect(activities.alertID == "1", "One app cannot open the notch again right away")
-        activities.publish(activity, source: "other")
-        #expect(activities.alertID == "2")
-        activities.end("a", source: "other")
+        activities.end("a", source: "agent")
         #expect(activities.alertID == nil)
+    }
+
+    @Test func oneAppCannotKeepOpeningTheNotch() throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let activities = ActivityModule(defaults: defaults), start = Date.now
+        for source in ["agent", "other"] {
+            activities.publish(Activity(id: "a", title: "website", symbolName: "sparkles"), source: source)
+        }
+        activities.announce(.init(source: "agent", activity: "a"), at: start)
+        #expect(activities.alertID == "1")
+        activities.announce(.init(source: "agent", activity: "a"), at: start + 4)
+        #expect(activities.alertID == "1")
+        activities.announce(.init(source: "other", activity: "a"), at: start + 4)
+        #expect(activities.alertID == "2")
+        activities.announce(.init(source: "agent", activity: "a"), at: start + 5)
+        #expect(activities.alertID == "3")
     }
 }

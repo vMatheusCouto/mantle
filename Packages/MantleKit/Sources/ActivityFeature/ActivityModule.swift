@@ -111,11 +111,14 @@ public final class ActivityModule: NotchModule {
         }
         remember(source)
         scheduleExpiry()
-        if activity.opensNotch, (lastAnnounced[source] ?? .distantPast).addingTimeInterval(Self.announcementGap) <= .now {
-            lastAnnounced[source] = .now
-            announcement.show(.init(source: source, activity: activity.id), for: .seconds(6))
-        }
+        if activity.opensNotch { announce(.init(source: source, activity: activity.id)) }
         return nil
+    }
+
+    func announce(_ id: PostedActivity.ID, at date: Date = .now) {
+        if let last = lastAnnounced[id.source], date < last.addingTimeInterval(Self.announcementGap) { return }
+        lastAnnounced[id.source] = date
+        announcement.show(id, for: .seconds(6))
     }
 
     public func end(_ id: String, source: String) {
