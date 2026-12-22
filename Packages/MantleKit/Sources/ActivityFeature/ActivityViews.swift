@@ -32,6 +32,20 @@ struct ActivityProgressView: View {
     }
 }
 
+struct ActivityAlert: View {
+    let activity: Activity
+
+    var body: some View {
+        EventRow(
+            EventSymbol(activity.symbolName, tint: activity.priority == .high ? .orange : .white),
+            title: Text(verbatim: activity.title),
+            detail: activity.subtitle.map { Text(verbatim: $0) }
+        ) {
+            ActivityProgressView(progress: activity.progress).font(PanelStyle.title).foregroundStyle(.white)
+        }
+    }
+}
+
 struct ActivityPanel: View {
     let module: ActivityModule
 

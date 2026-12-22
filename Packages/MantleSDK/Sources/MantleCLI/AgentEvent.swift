@@ -35,11 +35,13 @@ struct AgentEvent: Decodable, Equatable {
             activity.subtitle = message ?? "\(agent) needs your attention"
             activity.symbolName = "exclamationmark.bubble.fill"
             activity.priority = .high
+            activity.opensNotch = true
             activity.staleAfter = 15 * 60
         case "Stop":
             activity.subtitle = "\(agent) finished"
             activity.symbolName = "checkmark.circle.fill"
             activity.staleAfter = 10
+            activity.opensNotch = true
         case "SessionEnd":
             return .end(id)
         default:

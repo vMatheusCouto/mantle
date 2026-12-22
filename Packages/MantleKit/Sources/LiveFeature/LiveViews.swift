@@ -41,3 +41,16 @@ struct CallAlert: View {
         }
     }
 }
+
+struct RecordingAlert: View {
+    let duration: TimeInterval
+
+    var body: some View {
+        EventRow(EventSymbol("record.circle", tint: .red), title: Text("Recording Ended"), detail: Text("Screen Recording")) {
+            Text(Duration.seconds(duration), format: .time(pattern: duration >= 3600 ? .hourMinuteSecond : .minuteSecond))
+                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.red)
+        }
+    }
+}

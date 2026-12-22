@@ -23,6 +23,7 @@ enum ActivityLink: Equatable {
             } else if let seconds = values["countdown"].flatMap(Double.init), seconds.isFinite, seconds > 0 {
                 activity.progress = .countdown(until: .now.addingTimeInterval(min(seconds, 86_400)))
             }
+            activity.opensNotch = values["open"] == "yes"
             self = .post(activity)
         case "/end":
             self = .end(id)

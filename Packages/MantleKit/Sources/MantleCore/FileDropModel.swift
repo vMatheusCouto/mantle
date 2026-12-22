@@ -34,6 +34,9 @@ public final class FileDropModel {
 
     /// An app that files can be sent with.
     public struct Destination: Sendable, Identifiable {
+        /// Size of the icon, in points.
+        public static let iconSide: CGFloat = 24
+
         public let id: String
         public let title: String
         public let icon: CGImage?

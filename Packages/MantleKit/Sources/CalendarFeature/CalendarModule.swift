@@ -14,20 +14,28 @@ public final class CalendarModule: NotchModule {
     public let symbolName = "calendar"
 
     var access: Access = .notDetermined
+    public var isAllowed: Bool { access == .granted }
     private(set) var upcoming: CalendarEvent?
     private(set) var remaining: [CalendarEvent] = []
+    private let announcement = Announcement<CalendarEvent>()
     @ObservationIgnored private var agenda = Agenda()
+    @ObservationIgnored private let settings: MantleSettings?
     @ObservationIgnored private let store = CalendarStore()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var nextChange: Task<Void, Never>?
 
-    public init() {}
+    public init(settings: MantleSettings? = nil) { self.settings = settings }
 
     public var compactPriority: ActivityPriority? { upcoming == nil ? nil : .elevated }
     public var compactLeading: some View { CalendarCompactIcon(event: upcoming) }
     public var compactTrailing: some View { CalendarCompactTime(event: upcoming) }
     public var expanded: some View { CalendarPanel(module: self) }
+
+    public var alertID: String? { announcement.value == nil ? nil : "\(announcement.count)" }
+    @ViewBuilder public var alert: some View {
+        if let event = announcement.value { CalendarAlert(event: event) { [announcement] in announcement.end() } }
+    }
 
     public func start() {
         guard observers.isEmpty else { return }
@@ -37,6 +45,7 @@ public final class CalendarModule: NotchModule {
             }
         }
         refreshAccess()
+        observeLeadTime()
     }
 
     public func stop() {
@@ -47,10 +56,24 @@ public final class CalendarModule: NotchModule {
         agenda = Agenda()
         upcoming = nil
         remaining = []
+        announcement.end()
     }
 
-    /// Asks only after the user presses the button in the panel.
-    func requestAccess() {
+    private func observeLeadTime() {
+        guard let settings else { return }
+        agenda.leadTime = withObservationTracking {
+            TimeInterval(settings.calendarLeadMinutes * 60)
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, !self.observers.isEmpty else { return }
+                self.observeLeadTime()
+                self.update()
+            }
+        }
+    }
+
+    /// Asks only after the user presses a button that says so.
+    public func requestAccess() {
         guard CalendarStore.canAsk else {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
                 NSWorkspace.shared.open(url)
@@ -63,7 +86,7 @@ public final class CalendarModule: NotchModule {
         }
     }
 
-    func refreshAccess() {
+    public func refreshAccess() {
         access = CalendarStore.isAuthorized ? .granted : CalendarStore.canAsk ? .notDetermined : .denied
         reload()
     }
@@ -76,7 +99,7 @@ public final class CalendarModule: NotchModule {
             let end = Calendar.current.date(byAdding: .day, value: 2, to: start) ?? start.addingTimeInterval(172_800)
             let events = await store.events(from: start, to: end)
             guard !Task.isCancelled else { return }
-            show(Agenda(events: events))
+            show(Agenda(events: events, leadTime: agenda.leadTime))
         }
     }
 
@@ -100,7 +123,15 @@ public final class CalendarModule: NotchModule {
         nextChange = Task { [weak self] in
             try? await Task.sleep(for: .seconds(date.timeIntervalSinceNow + 0.1), clock: .continuous)
             guard !Task.isCancelled else { return }
-            self?.update()
+            self?.reach(date)
         }
+    }
+
+    /// Announces the event as it first appears and again as it starts. Events
+    /// already under way when Mantle opens are not news.
+    func reach(_ date: Date) {
+        update()
+        guard let event = agenda.announced(at: date) else { return }
+        announcement.show(event, for: .seconds(10))
     }
 }

@@ -99,7 +99,8 @@ struct DestinationRow: View {
     private func segment(_ destination: FileDropModel.Destination, isSelected: Bool) -> some View {
         HStack(spacing: 7) {
             if let icon = destination.icon {
-                Image(decorative: icon, scale: 1).resizable().scaledToFit().frame(width: 20, height: 20)
+                Image(decorative: icon, scale: 2).resizable().interpolation(.high)
+                    .frame(width: FileDropModel.Destination.iconSide, height: FileDropModel.Destination.iconSide)
             }
             Text(verbatim: destination.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
         }

@@ -42,6 +42,27 @@ struct CountdownText: View {
     }
 }
 
+struct TimerAlert: View {
+    let duration: TimeInterval
+    let module: TimerModule
+
+    var body: some View {
+        EventRow(
+            EventSymbol("bell.fill", tint: .orange),
+            title: Text("Time’s Up"),
+            detail: Text(Duration.seconds(duration), format: .units(allowed: [.hours, .minutes, .seconds], width: .abbreviated))
+        ) {
+            HStack(spacing: 8) {
+                Button("Repeat", systemImage: "arrow.clockwise") { module.repeatTimer() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                Button("Done") { module.reset() }.buttonStyle(.glassProminent).tint(.orange)
+            }
+        }
+    }
+}
+
 struct TimerPanel: View {
     let module: TimerModule
     private let presets = [1, 5, 10, 25]

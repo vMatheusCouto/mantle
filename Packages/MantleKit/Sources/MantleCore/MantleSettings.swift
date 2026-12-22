@@ -18,12 +18,27 @@ public final class MantleSettings {
     public var disabledModuleIDs: Set<String> {
         didSet { defaults.set(disabledModuleIDs.sorted(), forKey: Key.disabledModuleIDs) }
     }
+    /// Modules that are off by default and were turned on.
+    public var optedInModuleIDs: Set<String> {
+        didSet { defaults.set(optedInModuleIDs.sorted(), forKey: Key.optedInModuleIDs) }
+    }
+    /// Shows volume and brightness in place of the system's own indicator.
+    public var replacesSystemLevels: Bool {
+        didSet { defaults.set(replacesSystemLevels, forKey: Key.replacesSystemLevels) }
+    }
     /// Module identifiers in the order chosen by the user. May be incomplete.
     public var moduleOrder: [String] { didSet { defaults.set(moduleOrder, forKey: Key.moduleOrder) } }
     /// Modules that never show beside the closed notch.
     public var compactHiddenModuleIDs: Set<String> {
         didSet { defaults.set(compactHiddenModuleIDs.sorted(), forKey: Key.compactHiddenModuleIDs) }
     }
+    /// Modules that never open the notch by themselves.
+    public var alertHiddenModuleIDs: Set<String> {
+        didSet { defaults.set(alertHiddenModuleIDs.sorted(), forKey: Key.alertHiddenModuleIDs) }
+    }
+    /// Minutes before an event at which it appears.
+    public var calendarLeadMinutes: Int { didSet { defaults.set(calendarLeadMinutes, forKey: Key.calendarLeadMinutes) } }
+    public nonisolated static let calendarLeadChoices = [5, 10, 15, 30]
     /// Width of the open panel in points.
     public var panelWidth: Double { didSet { defaults.set(panelWidth, forKey: Key.panelWidth) } }
     public nonisolated static let panelWidthRange: ClosedRange<Double> = 360...440
@@ -51,6 +66,8 @@ public final class MantleSettings {
         static let progressiveBlur = "progressiveBlur"
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
+        static let optedInModuleIDs = "optedInModuleIDs"
+        static let replacesSystemLevels = "replacesSystemLevels"
         static let moduleOrder = "moduleOrder"
         static let openShortcut = "openShortcut"
         static let clipboardShortcut = "clipboardShortcut"
@@ -58,6 +75,8 @@ public final class MantleSettings {
         static let panelWidth = "panelWidth"
         static let backgroundBlurStrength = "backgroundBlurStrength"
         static let playsHaptics = "playsHaptics"
+        static let alertHiddenModuleIDs = "alertHiddenModuleIDs"
+        static let calendarLeadMinutes = "calendarLeadMinutes"
         static let compactHiddenModuleIDs = "compactHiddenModuleIDs"
     }
 
@@ -76,6 +95,11 @@ public final class MantleSettings {
         clipboardShortcut = defaults.string(forKey: Key.clipboardShortcut) ?? "optionV"
         mediaStay = defaults.string(forKey: Key.mediaStay).flatMap(MediaStay.init) ?? .fiveMinutes
         playsHaptics = defaults.bool(forKey: Key.playsHaptics)
+        optedInModuleIDs = Set(defaults.stringArray(forKey: Key.optedInModuleIDs) ?? [])
+        replacesSystemLevels = defaults.bool(forKey: Key.replacesSystemLevels)
+        alertHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.alertHiddenModuleIDs) ?? [])
+        let lead = defaults.integer(forKey: Key.calendarLeadMinutes)
+        calendarLeadMinutes = Self.calendarLeadChoices.contains(lead) ? lead : 15
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []
         compactHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.compactHiddenModuleIDs) ?? ["calendar"])
         disabledModuleIDs = Set(defaults.stringArray(forKey: Key.disabledModuleIDs) ?? [])

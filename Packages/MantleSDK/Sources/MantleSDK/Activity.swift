@@ -14,6 +14,9 @@ public struct Activity: Codable, Sendable, Hashable, Identifiable {
     public var priority: Priority
     /// Seconds after the last update before Mantle removes the activity.
     public var staleAfter: TimeInterval?
+    /// Opens the notch for a moment to show this update. Meant for news the
+    /// person waits for, such as finished work or a question.
+    public var opensNotch: Bool
 
     public init(
         id: String,
@@ -22,7 +25,8 @@ public struct Activity: Codable, Sendable, Hashable, Identifiable {
         symbolName: String,
         progress: Progress? = nil,
         priority: Priority = .normal,
-        staleAfter: TimeInterval? = nil
+        staleAfter: TimeInterval? = nil,
+        opensNotch: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -31,6 +35,20 @@ public struct Activity: Codable, Sendable, Hashable, Identifiable {
         self.progress = progress
         self.priority = priority
         self.staleAfter = staleAfter
+        self.opensNotch = opensNotch
+    }
+
+    /// Apps built with an earlier version leave newer values out.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        title = try values.decode(String.self, forKey: .title)
+        subtitle = try values.decodeIfPresent(String.self, forKey: .subtitle)
+        symbolName = try values.decode(String.self, forKey: .symbolName)
+        progress = try values.decodeIfPresent(Progress.self, forKey: .progress)
+        priority = try values.decodeIfPresent(Priority.self, forKey: .priority) ?? .normal
+        staleAfter = try values.decodeIfPresent(TimeInterval.self, forKey: .staleAfter)
+        opensNotch = try values.decodeIfPresent(Bool.self, forKey: .opensNotch) ?? false
     }
 }
 

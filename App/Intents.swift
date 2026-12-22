@@ -31,6 +31,7 @@ struct ShowActivityIntent: AppIntent {
     @Parameter(title: "Subtitle") var subtitle: String?
     @Parameter(title: "Symbol", default: "sparkles") var symbol: String
     @Parameter(title: "Progress", inclusiveRange: (0, 1)) var progress: Double?
+    @Parameter(title: "Open the Notch", default: false) var opensNotch: Bool
     @Dependency private var activities: ActivityModule
 
     static var parameterSummary: some ParameterSummary {
@@ -39,6 +40,7 @@ struct ShowActivityIntent: AppIntent {
             \.$subtitle
             \.$symbol
             \.$progress
+            \.$opensNotch
         }
     }
 
@@ -48,7 +50,8 @@ struct ShowActivityIntent: AppIntent {
             title: activityTitle,
             subtitle: subtitle,
             symbolName: symbol,
-            progress: progress.map { .determinate($0) }
+            progress: progress.map { .determinate($0) },
+            opensNotch: opensNotch
         )
         if let reason = activities.publish(activity, source: "shortcuts") {
             throw IntentFailure(localizedStringResource: "\(reason)")

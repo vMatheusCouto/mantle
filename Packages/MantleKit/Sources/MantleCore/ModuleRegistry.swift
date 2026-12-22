@@ -33,7 +33,9 @@ public final class ModuleRegistry {
     }
 
     public var enabledModules: [any NotchModule] {
-        orderedModules.filter { !settings.disabledModuleIDs.contains($0.id) }
+        orderedModules.filter {
+            $0.isOptIn ? settings.optedInModuleIDs.contains($0.id) : !settings.disabledModuleIDs.contains($0.id)
+        }
     }
 
     /// Modules with a tab in the expanded panel.
@@ -51,7 +53,7 @@ public final class ModuleRegistry {
     }
 
     /// The module with a short expanded event to show, if any.
-    public var alertingModule: (any NotchModule)? { enabledModules.first { $0.alertID != nil } }
+    public var alertingModule: (any NotchModule)? { enabledModules.first { showsAlerts($0.id) && $0.alertID != nil } }
 
     /// The tab shown in the expanded panel. Follows the active module until
     /// the user picks another one.
@@ -72,13 +74,28 @@ public final class ModuleRegistry {
         }
     }
 
+    /// Whether the notch opens by itself for the module's short events.
+    public func showsAlerts(_ id: String) -> Bool { !settings.alertHiddenModuleIDs.contains(id) }
+
+    public func setShowsAlerts(_ isShown: Bool, id: String) {
+        if isShown { settings.alertHiddenModuleIDs.remove(id) } else { settings.alertHiddenModuleIDs.insert(id) }
+    }
+
     public func setEnabled(_ isEnabled: Bool, id: String) {
-        if isEnabled {
+        if modules.first(where: { $0.id == id })?.isOptIn == true {
+            if isEnabled { settings.optedInModuleIDs.insert(id) } else { settings.optedInModuleIDs.remove(id) }
+        } else if isEnabled {
             settings.disabledModuleIDs.remove(id)
         } else {
             settings.disabledModuleIDs.insert(id)
         }
         if isStarted { syncRunningModules() }
+    }
+
+    /// For toggles.
+    public subscript(isEnabled id: String) -> Bool {
+        get { enabledModules.contains { $0.id == id } }
+        set { setEnabled(newValue, id: id) }
     }
 
     public func start() {
