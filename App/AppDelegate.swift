@@ -7,6 +7,7 @@ import LiveFeature
 import MantleCore
 import MantleWindow
 import MediaFeature
+import SetupFeature
 import ShelfFeature
 import StatusFeature
 import TimerFeature
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchRootView(model: model, registry: registry, shelf: shelf) { self?.openSettings() }
     }
 
+    private let setup = SetupStage()
     private lazy var shortcut = GlobalShortcut(id: 1) { [weak self] in self?.coordinator.toggle() }
     private lazy var clipboardShortcut = GlobalShortcut(id: 2) { [weak self] in
         guard let self else { return }
@@ -68,6 +70,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         shortcut.register(NotchShortcut(rawValue: notch) ?? .none)
         clipboardShortcut.register(NotchShortcut(rawValue: history) ?? .none)
+    }
+
+    func showSetup() {
+        coordinator.isAway = true
+        setup.show(settings: settings, registry: registry, calendar: calendar, levels: levels) { [weak self] in
+            guard let self else { return }
+            settings.hasFinishedSetup = true
+            coordinator.isAway = false
+            // Open for a moment, so it is clear where to look.
+            coordinator.introduce()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import SwiftUI
 
 /// Blurs the menu bar around the open notch, fading to clear below it.
 ///
@@ -72,7 +73,7 @@ final class BackdropPanel: NSPanel {
         return ease(abs(x) / (size.width / 2)) * ease(y / size.height)
     }
 
-    private static func fadeMask(size: CGSize) -> CGImage? {
+    fileprivate static func fadeMask(size: CGSize) -> CGImage? {
         // The fade is smooth, so a quarter-resolution mask scales up cleanly.
         let width = Int(size.width / 4), height = Int(size.height / 4)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
@@ -102,4 +103,21 @@ final class BackdropPanel: NSPanel {
               ) else { return nil }
         return image
     }
+}
+
+/// The same blur, for a window that shows a notch of its own.
+public struct NotchBackdrop: NSViewRepresentable {
+    private let strength: Double
+
+    public init(strength: Double) { self.strength = strength }
+
+    public func makeNSView(context: Context) -> NSView {
+        let frame = NSRect(origin: .zero, size: BackdropPanel.size)
+        guard let mask = BackdropPanel.fadeMask(size: frame.size) else { return NSView() }
+        return ProgressiveBlurView(frame: frame, radius: 4 + 16 * strength, mask: mask)
+    }
+
+    public func updateNSView(_ view: NSView, context: Context) {}
+
+    public func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSView, context: Context) -> CGSize? { BackdropPanel.size }
 }

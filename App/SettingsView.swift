@@ -9,11 +9,12 @@ struct SettingsView: View {
     let activities: ActivityModule
     let levels: LevelsModule
     let access: ActivityAccess
+    let runSetup: () -> Void
 
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
-                GeneralSettingsView(settings: settings, registry: registry, levels: levels)
+                GeneralSettingsView(settings: settings, registry: registry, levels: levels, runSetup: runSetup)
             }
             Tab("Appearance", systemImage: "paintbrush") {
                 AppearanceSettingsView(settings: settings)
@@ -156,6 +157,7 @@ private struct GeneralSettingsView: View {
     @Bindable var settings: MantleSettings
     @Bindable var registry: ModuleRegistry
     let levels: LevelsModule
+    let runSetup: () -> Void
     @State private var loginItem = LoginItem()
 
     var body: some View {
@@ -212,6 +214,9 @@ private struct GeneralSettingsView: View {
             }
             Section {
                 LabeledContent("Version", value: Bundle.main.shortVersion)
+                LabeledContent("Guided setup") {
+                    Button("Run Again…") { runSetup() }
+                }
             }
         }
         .formStyle(.grouped)

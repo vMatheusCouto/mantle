@@ -127,6 +127,15 @@ public final class CalendarModule: NotchModule {
         }
     }
 
+    /// Announces a made-up event.
+    public func demonstrate() {
+        let start = Date.now + 600
+        announcement.show(CalendarEvent(
+            id: "sample", title: String(localized: "Lunch with Friends"), start: start, end: start + 3600,
+            link: URL(string: "https://facetime.apple.com")
+        ), for: .seconds(3600))
+    }
+
     /// Announces the event as it first appears and again as it starts. Events
     /// already under way when Mantle opens are not news.
     func reach(_ date: Date) {

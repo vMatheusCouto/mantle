@@ -35,4 +35,12 @@ struct AgendaTests {
         #expect(MeetingLink.find(url: nil, texts: [nil, notes])?.host() == "us02web.zoom.us")
         #expect(MeetingLink.find(url: URL(string: "https://evilzoom.us/j/1"), texts: []) == nil)
     }
+
+    @Test(arguments: [0, 25, 59.9]) func countsMinutesFromTheEvent(second: TimeInterval) {
+        let start = Date(timeIntervalSinceReferenceDate: 60_000 + second), now = start - 593
+        let tick = CalendarCompactTime.firstTick(before: start, now: now)
+        #expect(tick <= now && now < tick + 60)
+        #expect(CalendarCompactTime.remaining(until: start, from: tick) == CalendarCompactTime.remaining(until: start, from: now))
+        #expect(CalendarCompactTime.remaining(until: start, from: tick + 60) == CalendarCompactTime.remaining(until: start, from: now + 60))
+    }
 }

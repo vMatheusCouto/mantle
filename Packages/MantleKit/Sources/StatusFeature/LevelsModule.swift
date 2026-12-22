@@ -98,6 +98,9 @@ public final class LevelsModule: NotchModule {
         refreshPermission()
     }
 
+    /// Shows a volume without changing it.
+    public func demonstrate(_ volume: Double) { show(Level(kind: .volume, value: volume)) }
+
     func show(_ level: Level) {
         if level.kind != self.level?.kind { startValue = known[level.kind] }
         known[level.kind] = level.shown

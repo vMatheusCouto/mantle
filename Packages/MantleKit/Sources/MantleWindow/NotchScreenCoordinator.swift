@@ -91,9 +91,30 @@ public final class NotchScreenCoordinator {
         if model.presentation == .expanded { model.close() } else { model.open() }
     }
 
+    /// Opens the notch and closes it again, unless someone is using it by then.
+    public func introduce() {
+        guard let model = pointedDisplay?.model else { return }
+        model.open()
+        Task { [weak model] in
+            try? await Task.sleep(for: .seconds(2.5))
+            guard let model, !model.isPointerInside else { return }
+            model.close()
+        }
+    }
+
+    /// Leaves the screen to the setup, which shows a notch of its own.
+    public var isAway = false {
+        didSet {
+            for display in displays.values {
+                if isAway { display.model.close() }
+                display.panel.isAway = isAway
+            }
+        }
+    }
+
     /// Whether a closed notch is on screen to show something beside it.
     public var hasClosedNotch: Bool {
-        displays.values.contains { $0.model.presentation != .expanded && $0.model.presentation != .files }
+        !isAway && displays.values.contains { $0.model.presentation != .expanded && $0.model.presentation != .files }
     }
 
     private var pointedDisplay: Display? {
@@ -174,7 +195,7 @@ public final class NotchScreenCoordinator {
                 let panel = NotchPanel(contentRect: frame)
                 panel.contentView = NotchHostingView(model: model, rootView: makeContent(model))
                 panel.setFrame(frame, display: true)
-                panel.orderFrontRegardless()
+                panel.isAway = isAway
                 displays[id] = Display(panel: panel, model: model)
                 observeBackdrop(of: model, id: id)
             }
