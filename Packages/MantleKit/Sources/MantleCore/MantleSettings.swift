@@ -36,6 +36,8 @@ public final class MantleSettings {
     public var alertHiddenModuleIDs: Set<String> {
         didSet { defaults.set(alertHiddenModuleIDs.sorted(), forKey: Key.alertHiddenModuleIDs) }
     }
+    /// Whether the guided setup was finished or skipped.
+    public var hasFinishedSetup: Bool { didSet { defaults.set(hasFinishedSetup, forKey: Key.hasFinishedSetup) } }
     /// Minutes before an event at which it appears.
     public var calendarLeadMinutes: Int { didSet { defaults.set(calendarLeadMinutes, forKey: Key.calendarLeadMinutes) } }
     public nonisolated static let calendarLeadChoices = [5, 10, 15, 30]
@@ -76,6 +78,7 @@ public final class MantleSettings {
         static let backgroundBlurStrength = "backgroundBlurStrength"
         static let playsHaptics = "playsHaptics"
         static let alertHiddenModuleIDs = "alertHiddenModuleIDs"
+        static let hasFinishedSetup = "hasFinishedSetup"
         static let calendarLeadMinutes = "calendarLeadMinutes"
         static let compactHiddenModuleIDs = "compactHiddenModuleIDs"
     }
@@ -98,6 +101,7 @@ public final class MantleSettings {
         optedInModuleIDs = Set(defaults.stringArray(forKey: Key.optedInModuleIDs) ?? [])
         replacesSystemLevels = defaults.bool(forKey: Key.replacesSystemLevels)
         alertHiddenModuleIDs = Set(defaults.stringArray(forKey: Key.alertHiddenModuleIDs) ?? [])
+        hasFinishedSetup = defaults.bool(forKey: Key.hasFinishedSetup)
         let lead = defaults.integer(forKey: Key.calendarLeadMinutes)
         calendarLeadMinutes = Self.calendarLeadChoices.contains(lead) ? lead : 15
         moduleOrder = defaults.stringArray(forKey: Key.moduleOrder) ?? []

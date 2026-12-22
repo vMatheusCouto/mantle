@@ -22,7 +22,8 @@ struct CalendarCompactTime: View {
         if let event {
             if event.start > .now {
                 // Minutes are enough here, and seconds would read like a clock.
-                TimelineView(.everyMinute) { context in
+                // They count from the event, as whole minutes of the clock would be early.
+                TimelineView(.periodic(from: Self.firstTick(before: event.start, now: .now), by: 60)) { context in
                     Text(Self.remaining(until: event.start, from: context.date)).monospacedDigit().lineLimit(1)
                 }
             } else {
@@ -33,8 +34,14 @@ struct CalendarCompactTime: View {
 }
 
 extension CalendarCompactTime {
+    /// The latest moment that is a whole number of minutes before the start.
+    static func firstTick(before start: Date, now: Date) -> Date {
+        start - (start.timeIntervalSince(now) / 60).rounded(.up) * 60
+    }
+
     static func remaining(until start: Date, from now: Date, width: Duration.UnitsFormatStyle.UnitWidth = .narrow) -> String {
-        let minutes = max(1, (start.timeIntervalSince(now) / 60).rounded(.up))
+        // A tick may land a moment early.
+        let minutes = max(1, ((start.timeIntervalSince(now) - 0.5) / 60).rounded(.up))
         return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: width))
     }
 }

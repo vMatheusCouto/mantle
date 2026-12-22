@@ -18,7 +18,7 @@ struct MantleApp: App {
         }
 
         Settings {
-            SettingsView(settings: appDelegate.settings, registry: appDelegate.registry, activities: appDelegate.activities, levels: appDelegate.levels, access: appDelegate.activityAccess)
+            SettingsView(settings: appDelegate.settings, registry: appDelegate.registry, activities: appDelegate.activities, levels: appDelegate.levels, access: appDelegate.activityAccess, runSetup: appDelegate.showSetup)
         }
         .commands {
             // Quitting from here would also take the notch away, and without a
@@ -44,6 +44,7 @@ private struct MenuBarLabel: View {
                     NSApp.activate()
                     openSettings()
                 }
+                if !appDelegate.settings.hasFinishedSetup { appDelegate.showSetup() }
             }
     }
 }

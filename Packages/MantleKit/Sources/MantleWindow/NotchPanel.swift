@@ -23,6 +23,13 @@ public final class NotchPanel: NSPanel {
         appearance = NSAppearance(named: .darkAqua)
     }
 
+    /// Takes the panel off the screen. Never set `ignoresMouseEvents` for this:
+    /// once set, even to false, the clear parts take the clicks meant for the
+    /// menu bar.
+    var isAway = true {
+        didSet { if isAway { orderOut(nil) } else { orderFrontRegardless() } }
+    }
+
     // Liquid Glass is drawn flat in windows AppKit considers inactive, and this
     // panel never becomes active so it cannot take focus. There is no public
     // way to ask for the active look. If AppKit stops calling these, the glass
