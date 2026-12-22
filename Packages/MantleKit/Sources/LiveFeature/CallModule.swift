@@ -23,6 +23,7 @@ public final class CallModule: NotchModule {
     @ObservationIgnored private let monitor = AudioProcessMonitor()
     @ObservationIgnored private var confirmation: Task<Void, Never>?
     @ObservationIgnored private var announcement: Task<Void, Never>?
+    @ObservationIgnored private var checking: Task<Void, Never>?
 
     public init() {}
 
@@ -65,8 +66,27 @@ public final class CallModule: NotchModule {
         }
     }
 
+    /// Some apps end a call without any event, so an ongoing one is looked at
+    /// now and then. Nothing runs without a call.
+    private func keepChecking() {
+        guard call != nil else {
+            checking?.cancel()
+            checking = nil
+            return
+        }
+        guard checking == nil else { return }
+        checking = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(5), tolerance: .seconds(2))
+                guard !Task.isCancelled, let self else { return }
+                audioChanged()
+            }
+        }
+    }
+
     func show(_ call: Call?) {
         self.call = call
+        keepChecking()
         announcement?.cancel()
         isAnnouncing = call != nil
         guard call != nil else { return }

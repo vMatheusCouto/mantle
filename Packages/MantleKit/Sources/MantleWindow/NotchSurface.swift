@@ -63,6 +63,8 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
                     .transition(.asymmetric(insertion: .identity, removal: tabBarTransition))
             }
         }
+        .opacity(model.isHidden ? 0 : 1)
+        .animation(resolved(Motion.collapse), value: model.isHidden)
         .animation(resolved(isExpanded || model.presentation == .files ? Motion.expandWidth : Motion.collapse), value: model.presentation)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)

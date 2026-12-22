@@ -19,6 +19,7 @@ public final class NotchScreenCoordinator {
     private let settings: MantleSettings
     private let makeContent: @MainActor (NotchModel) -> AnyView
     private var observer: NSObjectProtocol?
+    private var spaceObserver: NSObjectProtocol?
     private lazy var fileDrags = FileDragMonitor { [weak self] in
         self?.filesMoved(to: $0)
     } ended: { [weak self] in
@@ -44,6 +45,14 @@ public final class NotchScreenCoordinator {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuild() }
         }
+        // Also posted as an app enters or leaves full screen.
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateFullScreen() }
+        }
         observeSettings()
         rebuild()
         fileDrags.start()
@@ -67,6 +76,8 @@ public final class NotchScreenCoordinator {
         fileDrags.stop()
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
+        if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
+        spaceObserver = nil
         for display in displays.values {
             display.panel.close()
             display.backdrop?.close()
@@ -169,6 +180,15 @@ public final class NotchScreenCoordinator {
             display.panel.close()
             display.backdrop?.close()
             displays[id] = nil
+        }
+        updateFullScreen()
+    }
+
+    private func updateFullScreen() {
+        let fullScreen = FullScreenSpaces.displays()
+        for (id, display) in displays {
+            let isFullScreen = fullScreen.contains(id)
+            if display.model.isFullScreen != isFullScreen { display.model.isFullScreen = isFullScreen }
         }
     }
 

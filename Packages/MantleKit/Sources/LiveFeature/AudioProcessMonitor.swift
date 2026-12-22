@@ -5,11 +5,20 @@ import Foundation
 /// Only call apps are followed, and only through Core Audio's own events.
 @MainActor
 final class AudioProcessMonitor {
-    private static let running = [kAudioProcessPropertyIsRunningInput, kAudioProcessPropertyIsRunningOutput]
+    /// Core Audio posts nothing for the separate input and output flags. These
+    /// change along with them.
+    private static let events = [
+        address(kAudioProcessPropertyIsRunning),
+        address(kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput),
+        address(kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeOutput),
+    ]
     private static let system = AudioObjectID(kAudioObjectSystemObject)
 
     private var listener: AudioObjectPropertyListenerBlock?
     private var followed: [AudioObjectID: String] = [:]
+    private let isFollowed: (String) -> Bool
+
+    init(isFollowed: @escaping (String) -> Bool = { CallApp(process: $0) != nil }) { self.isFollowed = isFollowed }
 
     func start(onChange: @escaping @MainActor () -> Void) {
         guard listener == nil else { return }
@@ -45,12 +54,21 @@ final class AudioProcessMonitor {
         }
     }
 
+    func isPlaying(_ process: pid_t) -> Bool {
+        followed.keys.contains { id in
+            var address = Self.address(kAudioProcessPropertyPID), pid: pid_t = 0
+            var size = UInt32(MemoryLayout<pid_t>.size)
+            return AudioObjectGetPropertyData(id, &address, 0, nil, &size, &pid) == noErr && pid == process
+                && Self.flag(id, kAudioProcessPropertyIsRunningOutput)
+        }
+    }
+
     private func follow() {
         let ids = Set(Self.allProcesses())
         // Processes that ended took their listeners with them.
         followed = followed.filter { ids.contains($0.key) }
         for id in ids where followed[id] == nil {
-            guard let bundleID = Self.bundleID(of: id), CallApp(process: bundleID) != nil else { continue }
+            guard let bundleID = Self.bundleID(of: id), isFollowed(bundleID) else { continue }
             followed[id] = bundleID
             listen(to: id, true)
         }
@@ -58,8 +76,8 @@ final class AudioProcessMonitor {
 
     private func listen(to id: AudioObjectID, _ isOn: Bool) {
         guard let listener else { return }
-        for selector in Self.running {
-            var address = Self.address(selector)
+        for event in Self.events {
+            var address = event
             if isOn {
                 AudioObjectAddPropertyListenerBlock(id, &address, .main, listener)
             } else {
@@ -68,10 +86,13 @@ final class AudioProcessMonitor {
         }
     }
 
-    private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+    private static func address(
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(
             mSelector: selector,
-            mScope: kAudioObjectPropertyScopeGlobal,
+            mScope: scope,
             mElement: kAudioObjectPropertyElementMain
         )
     }

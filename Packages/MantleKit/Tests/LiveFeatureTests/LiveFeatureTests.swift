@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import LiveFeature
@@ -67,5 +68,32 @@ struct LiveModuleTests {
         }
         try await wait { module.startDate != nil }
         try await wait { !recorder.isRunning && module.startDate == nil }
+    }
+}
+
+@MainActor
+struct AudioProcessMonitorTests {
+    /// Plays a silent sound, which needs a sound output, so it only runs when
+    /// asked to.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_AUDIO"] != nil))
+    func hearsWhenSoundStops() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 88200))
+        buffer.frameLength = 88200
+        try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+
+        var isPlaying: [Bool] = []
+        let monitor = AudioProcessMonitor { _ in true }
+        let player = try AVAudioPlayer(contentsOf: file)
+        player.prepareToPlay()
+        monitor.start { isPlaying.append(monitor.isPlaying(getpid())) }
+        defer { monitor.stop() }
+        player.play()
+        for _ in 0..<150 where !(isPlaying.contains(true) && isPlaying.last == false) {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(isPlaying.contains(true) && isPlaying.last == false)
     }
 }
