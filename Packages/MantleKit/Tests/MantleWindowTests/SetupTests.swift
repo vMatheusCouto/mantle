@@ -42,7 +42,7 @@ struct SetupTests {
         #expect(content.fittingSize.height <= Self.screen.height)
         try capture(window, named: "stage-\(step.rawValue)-\(step)")
         #expect(settings.optedInModuleIDs.isEmpty && !settings.progressiveBlur, "Looking changes nothing")
-        expectSpokenNames(in: content, panel: "\(step)")
+        try await expectSpokenNames(in: content, panel: "\(step)")
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil), arguments: SetupStep.allCases)
