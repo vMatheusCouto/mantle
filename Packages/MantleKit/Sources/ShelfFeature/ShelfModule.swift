@@ -17,7 +17,7 @@ public final class ShelfModule: NotchModule {
     public let id = "shelf"
     public let title: LocalizedStringResource = "File Dock"
     public let symbolName = "tray"
-    public let contentHeight = PanelStyle.headerHeight + PanelStyle.headerSpacing + PanelStyle.tileSize
+    public let contentHeight = PanelStyle.tileSize
 
     private(set) var items: [ShelfItem] = []
     /// Files being dragged out, wherever they are over.

@@ -9,6 +9,8 @@ public enum Motion {
     public static let expandHeight = Animation.spring(duration: 0.46, bounce: 0.12)
     public static let collapse = Animation.spring(duration: 0.36, bounce: 0)
     public static let compact = Animation.spring(duration: 0.36, bounce: 0.1)
+    /// A highlight gliding to the next choice.
+    public static let selection = Animation.spring(duration: 0.32, bounce: 0.14)
     public static let content = Animation.smooth(duration: 0.3)
     public static let contentOut = Animation.smooth(duration: 0.2)
     public static let press = Animation.spring(duration: 0.25, bounce: 0.15)

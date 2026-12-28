@@ -8,7 +8,8 @@ struct ClipboardItem: Identifiable, Sendable, Equatable {
         case image(Data)
     }
 
-    enum Section: Sendable { case text, images, colors, files }
+    /// In the order they are shown.
+    enum Section: Int, Sendable { case text, images, colors, files }
 
     let id: UUID
     let content: Content

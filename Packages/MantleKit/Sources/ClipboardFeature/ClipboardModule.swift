@@ -13,7 +13,7 @@ public final class ClipboardModule: NotchModule, KeyboardNavigable {
     public let symbolName = "doc.on.clipboard"
     public let compactPriority: ActivityPriority? = nil
 
-    public let contentHeight = PanelStyle.headerHeight + PanelStyle.headerSpacing + PanelStyle.tileSize
+    public let contentHeight = PanelStyle.tileSize
 
     private(set) var history = ClipboardHistory()
     var section = ClipboardItem.Section.text {
@@ -22,7 +22,8 @@ public final class ClipboardModule: NotchModule, KeyboardNavigable {
     /// The item the keyboard acts on.
     private(set) var highlighted: ClipboardItem.ID?
     private(set) var isKeyboardActive = false
-    var items: [ClipboardItem] { history.items.filter { $0.section == section } }
+    var items: [ClipboardItem] { items(in: section) }
+    func items(in section: ClipboardItem.Section) -> [ClipboardItem] { history.items.filter { $0.section == section } }
     /// Other files are rare, so their section shows only when needed.
     var sections: [ClipboardItem.Section] {
         let hasFiles = section == .files || history.items.contains { $0.section == .files }

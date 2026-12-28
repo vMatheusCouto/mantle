@@ -5,31 +5,65 @@ import SwiftUI
 
 struct ClipboardPanel: View {
     let module: ClipboardModule
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isScrolled = false
+    /// Neighbors wait until the panel has opened, then are ready to slide in.
+    @State private var hasNeighbors = false
 
     var body: some View {
-        VStack(spacing: PanelStyle.headerSpacing) {
-            header
-            content.frame(height: PanelStyle.tileSize)
+        ZStack {
+            ForEach(module.sections, id: \.self) { section in
+                if section == module.section || hasNeighbors { SectionPage(module: module, section: section) }
+            }
         }
-        .onChange(of: module.highlighted) { announceHighlight() }
-    }
-
-    private var header: some View {
-        PanelHeader {
-            ForEach(module.sections, id: \.self) { SectionButton(module: module, section: $0) }
-        } trailing: {
+        .frame(height: PanelStyle.tileSize)
+        .task {
+            try? await Task.sleep(for: .seconds(0.55))
+            hasNeighbors = true
+        }
+        .panelHeader { SectionPicker(module: module) } trailing: {
             // Hidden instead of removed: building glass takes longer than a frame.
-            Button("Clear") { module.clearSection() }
+            HeaderButton("Clear", symbol: "trash") { module.clearSection() }
                 .opacity(module.items.isEmpty ? 0 : 1)
                 .allowsHitTesting(!module.items.isEmpty)
                 .accessibilityHidden(module.items.isEmpty)
         }
+        .onChange(of: module.highlighted) { announceHighlight() }
+    }
+
+    /// The panel never takes focus, so VoiceOver needs to be told.
+    private func announceHighlight() {
+        guard let item = module.items.first(where: { $0.id == module.highlighted }) else { return }
+        let name = switch item.content {
+        case .text(let text): String(text.prefix(200))
+        case .files(let urls): urls.map(\.lastPathComponent).formatted()
+        case .image: String(localized: "Image")
+        }
+        AccessibilityNotification.Announcement(name).post()
+    }
+}
+
+/// One section. The others wait beside it, on the side they are in the switch.
+private struct SectionPage: View {
+    let module: ClipboardModule
+    let section: ClipboardItem.Section
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isScrolled = false
+
+    private var isShown: Bool { module.section == section }
+
+    var body: some View {
+        let isShown = isShown
+        let side: CGFloat = isShown || reduceMotion ? 0 : section.rawValue < module.section.rawValue ? -28 : 28
+        content
+            .frame(maxWidth: .infinity)
+            .animation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion)) { $0.offset(x: side) }
+            // Leaves quickly, so the two never read as one.
+            .animation(isShown ? Motion.contentOut : .smooth(duration: 0.12)) { $0.opacity(isShown ? 1 : 0) }
+            .allowsHitTesting(isShown)
+            .accessibilityHidden(!isShown)
     }
 
     @ViewBuilder private var content: some View {
-        let items = module.items
+        let items = module.items(in: section)
         if items.isEmpty {
             // Without a glass tile, which would be rebuilt for every empty section.
             VStack(spacing: 2) {
@@ -40,15 +74,17 @@ struct ClipboardPanel: View {
         } else {
             ScrollViewReader { proxy in
                 Group {
-                    if module.section == .text { rows(items) } else { tiles(items) }
+                    if section == .text { rows(items) } else { tiles(items) }
+                }
+                .onChange(of: isShown) {
+                    // Always starts at its most recent item.
+                    if isShown, let first = module.items(in: section).first { proxy.scrollTo(first.id) }
                 }
                 .onChange(of: module.highlighted) { _, id in
-                    guard let id else { return }
+                    guard isShown, let id else { return }
                     withAnimation(Motion.resolved(.smooth(duration: 0.2), reduceMotion: reduceMotion)) { proxy.scrollTo(id) }
                 }
             }
-            // A new section starts at its most recent item.
-            .id(module.section)
         }
     }
 
@@ -95,39 +131,56 @@ struct ClipboardPanel: View {
         Divider()
         Button("Clear History", role: .destructive) { module.clear() }
     }
+}
 
-    /// The panel never takes focus, so VoiceOver needs to be told.
-    private func announceHighlight() {
-        guard let item = module.items.first(where: { $0.id == module.highlighted }) else { return }
-        let name = switch item.content {
-        case .text(let text): String(text.prefix(200))
-        case .files(let urls): urls.map(\.lastPathComponent).formatted()
-        case .image: String(localized: "Image")
+/// Small counterpart of the tab bar.
+private struct SectionPicker: View {
+    let module: ClipboardModule
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(module.sections, id: \.self) { section in
+                let isSelected = module.section == section
+                Button { module.section = section } label: {
+                    Image(systemName: section.symbolName)
+                        .symbolVariant(.fill)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(isSelected ? 1 : 0.75))
+                        .frame(maxWidth: 28, maxHeight: .infinity)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .help(section.title)
+                .accessibilityLabel(section.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
         }
-        AccessibilityNotification.Announcement(name).post()
+        .selectionCapsule(index: module.sections.firstIndex(of: module.section), count: module.sections.count, opacity: 0.24)
+        .padding(2)
+        .frame(height: PanelStyle.headerHeight)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .animation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion), value: module.section)
     }
 }
 
-private struct SectionButton: View {
-    let module: ClipboardModule
-    let section: ClipboardItem.Section
-
-    var body: some View {
-        let isSelected = module.section == section
-        Button { module.section = section } label: {
-            Group {
-                switch section {
-                case .text: Text("Text")
-                case .images: Text("Images")
-                case .colors: Text("Colors")
-                case .files: Text("Files")
-                }
-            }
-            .foregroundStyle(.white)
+extension ClipboardItem.Section {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .text: "Text"
+        case .images: "Images"
+        case .colors: "Colors"
+        case .files: "Files"
         }
-        // One button in both states, so switching never rebuilds its glass.
-        .overlay { Capsule().fill(.white.opacity(isSelected ? 0.24 : 0)).allowsHitTesting(false) }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    fileprivate var symbolName: String {
+        switch self {
+        case .text: "text.alignleft"
+        case .images: "photo"
+        case .colors: "paintpalette"
+        case .files: "doc"
+        }
     }
 }
 
