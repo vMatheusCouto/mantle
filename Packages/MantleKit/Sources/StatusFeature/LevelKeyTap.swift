@@ -11,7 +11,9 @@ final class LevelKeyTap {
 
     init(handle: @escaping (LevelKey, NSEvent.ModifierFlags) -> Bool) { self.handle = handle }
 
-    static var isAllowed: Bool { CGPreflightPostEventAccess() }
+    /// CGPreflightPostEventAccess would keep its first answer until the app
+    /// restarts, so it would never notice the switch being turned on.
+    static var isAllowed: Bool { AXIsProcessTrusted() }
     static func requestAccess() { CGRequestPostEventAccess() }
 
     var isRunning: Bool { port != nil }
