@@ -90,7 +90,7 @@ struct FilledTileTests {
             }
             #expect(model.hoverSize.height <= NotchScreenCoordinator.canvasSize.height)
             try capture(panel, named: "filled-\(module.id)")
-            expectSpokenNames(in: host, panel: module.id)
+            try await expectSpokenNames(in: host, panel: module.id)
             if module.id == clipboard.id {
                 for color in ["#34C759", "rgb(255, 149, 0)", "#F5F5F7"] {
                     pasteboard.clearContents()
