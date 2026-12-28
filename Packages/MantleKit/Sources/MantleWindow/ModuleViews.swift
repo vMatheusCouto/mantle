@@ -80,7 +80,6 @@ public struct ExpandedPanelView: View {
 public struct ModuleTabBar: View {
     let registry: ModuleRegistry
     let drop: FileDropModel?
-    @Namespace private var selection
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -101,6 +100,11 @@ public struct ModuleTabBar: View {
                         tab(for: module, isSelected: module.id == selected)
                     }
                 }
+                .selectionCapsule(
+                    index: modules.firstIndex { $0.id == selected },
+                    count: modules.count,
+                    opacity: contrast == .increased ? 0.4 : 0.22
+                )
                 .fixedSize()
                 .opacity(sharing == nil ? 1 : 0)
                 if let drop {
@@ -134,11 +138,6 @@ public struct ModuleTabBar: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.white.opacity(isSelected || contrast == .increased ? 1 : 0.65))
                 .frame(width: Self.tabSize.width, height: Self.tabSize.height)
-                .background {
-                    if isSelected {
-                        Capsule().fill(.white.opacity(contrast == .increased ? 0.4 : 0.22)).matchedGeometryEffect(id: "selection", in: selection)
-                    }
-                }
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

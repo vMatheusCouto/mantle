@@ -6,44 +6,41 @@ struct ShelfPanel: View {
     let module: ShelfModule
 
     var body: some View {
-        VStack(spacing: PanelStyle.headerSpacing) {
-            if module.items.isEmpty {
-                PanelMessage("Drop Files Here", symbol: "tray.and.arrow.down.fill", detail: "Drag them out again when you need them.")
-            } else {
-                header
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 8) {
-                        ForEach(module.items) { ShelfTile(module: module, item: $0) }
-                    }
+        if module.items.isEmpty {
+            PanelMessage("Drop Files Here", symbol: "tray.and.arrow.down.fill", detail: "Drag them out again when you need them.")
+        } else {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 8) {
+                    ForEach(module.items) { ShelfTile(module: module, item: $0) }
                 }
-                .scrollIndicators(.never)
-                .scrollClipDisabled()
-                .frame(height: PanelStyle.tileSize)
-                .onDisappear { module.selection.clear() }
             }
+            .scrollIndicators(.never)
+            .scrollClipDisabled()
+            .frame(height: PanelStyle.tileSize)
+            .onDisappear { module.selection.clear() }
+            .panelHeader { count } trailing: { buttons }
         }
     }
 
-    private var header: some View {
+    private var count: some View {
+        let selected = module.selectedItems.count
+        return Group {
+            if selected == 0 { Text("\(module.items.count) files") } else { Text("\(selected) selected") }
+        }
+        .font(PanelStyle.title)
+        .foregroundStyle(.white)
+        .minimumScaleFactor(0.75)
+        .contentTransition(.numericText())
+    }
+
+    @ViewBuilder private var buttons: some View {
         let selected = module.selectedItems
-        return PanelHeader {
-            Group {
-                if selected.isEmpty { Text("\(module.items.count) files") } else { Text("\(selected.count) selected") }
-            }
-            .font(PanelStyle.title)
-            .foregroundStyle(.white)
-            .contentTransition(.numericText())
-        } trailing: {
-            if selected.count == module.items.count {
-                Button("Deselect All") { module.selection.clear() }
-            } else {
-                Button("Select All") { module.selectAll() }
-            }
-            if selected.isEmpty {
-                Button("Clear") { module.removeAll() }
-            } else {
-                Button("Remove") { module.remove(selected) }
-            }
+        let hasAll = selected.count == module.items.count
+        HeaderButton(hasAll ? "Deselect All" : "Select All", symbol: hasAll ? "checkmark.circle.fill" : "checkmark.circle") {
+            if hasAll { module.selection.clear() } else { module.selectAll() }
+        }
+        HeaderButton(selected.isEmpty ? "Clear" : "Remove", symbol: "trash") {
+            if selected.isEmpty { module.removeAll() } else { module.remove(selected) }
         }
     }
 }

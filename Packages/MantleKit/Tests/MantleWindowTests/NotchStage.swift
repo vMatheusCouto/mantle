@@ -45,7 +45,7 @@ struct NotchStage {
         model.adopt(media)
         panel = NotchPanel(contentRect: NSRect(origin: .zero, size: NotchScreenCoordinator.canvasSize))
         panel.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
-        panel.contentView = NSHostingView(rootView: NotchSurface(model: model) {
+        let content = NSHostingView(rootView: NotchSurface(model: model) {
             CompactActivityView(registry: registry, model: model)
         } alert: {
             AlertView(registry: registry)
@@ -56,6 +56,9 @@ struct NotchStage {
         } sideControls: {
             ModuleSideControls(registry: registry)
         }.background(background))
+        // As in the app: the window never sizes itself to its content.
+        content.sizingOptions = []
+        panel.contentView = content
         panel.orderFrontRegardless()
         self.model = model
         self.registry = registry

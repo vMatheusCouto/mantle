@@ -167,6 +167,7 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
                 .transition(filesTransition)
         case .expanded:
             expanded
+                .environment(\.notchSize, model.geometry.notchRect.size)
                 .padding(.top, notchHeight + NotchModel.topMargin)
                 .padding(.horizontal, NotchModel.sideMargin)
                 .padding(.bottom, NotchModel.bottomMargin)
