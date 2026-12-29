@@ -12,6 +12,9 @@ struct MantleApp: App {
             if Updater.shared.isAvailable {
                 Button("Check for Updates…") { Updater.shared.checkForUpdates() }
             }
+            #if DEBUG
+            Button(String("Preview Update")) { appDelegate.previewUpdate() }
+            #endif
             Button("Quit Mantle") { NSApp.terminate(nil) }
         } label: {
             MenuBarLabel(appDelegate: appDelegate)
@@ -44,7 +47,7 @@ private struct MenuBarLabel: View {
                     NSApp.activate()
                     openSettings()
                 }
-                if !appDelegate.settings.hasFinishedSetup { appDelegate.showSetup() }
+                appDelegate.welcome()
             }
     }
 }
