@@ -4,11 +4,11 @@
         <title>Mantle</title>
         <item>
             <title>2026.12.0</title>
-            <pubDate>Tue, 29 Dec 2026 08:48:56 -0300</pubDate>
-            <sparkle:version>81</sparkle:version>
+            <pubDate>Tue, 29 Dec 2026 11:57:40 -0300</pubDate>
+            <sparkle:version>85</sparkle:version>
             <sparkle:shortVersionString>2026.12.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/vMatheusCouto/mantle/releases/download/v2026.12.0-beta.3/Mantle-2026.12.0-beta.3.dmg" length="6071757" type="application/octet-stream" sparkle:edSignature="yikOLHEMgT92xl+4cjIBS747eN8BFusF4BfeMorstcRzrSZJ3WPmYXaTCHHHdkuefYSpuikrTleHNEkuUqfYBg=="/>
+            <enclosure url="https://github.com/vMatheusCouto/mantle/releases/download/v2026.12.0-beta.4/Mantle-2026.12.0-beta.4.dmg" length="6603899" type="application/octet-stream" sparkle:edSignature="Q5+ovy0yf/54bL/jIhClnobe7/FWCOYDy0o/3rSJhO7V573FglOO0Kx4uVVEbxEXrzOxagrTJFzp81Xk+szhCg=="/>
         </item>
     </channel>
 </rss>
