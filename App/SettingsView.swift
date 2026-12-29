@@ -175,6 +175,14 @@ private struct GeneralSettingsView: View {
                     Text("Sideways changes the song. Down opens the notch, and up closes it.")
                 }
             }
+            Section("Focus") {
+                Picker("Focus for", selection: $settings.focusMinutes) {
+                    ForEach(MantleSettings.focusChoices, id: \.self) { Text("\($0) minutes") }
+                }
+                Picker("Break for", selection: $settings.breakMinutes) {
+                    ForEach(MantleSettings.breakChoices, id: \.self) { Text("\($0) minutes") }
+                }
+            }
             Section("Media") {
                 Picker("Keep paused media for", selection: $settings.mediaStay) {
                     ForEach(MediaStay.allCases) { Text($0.title).tag($0) }

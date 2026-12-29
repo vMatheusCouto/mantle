@@ -100,7 +100,10 @@ struct NotchRootView: View {
             registry.select(shelf.id)
         case .send(let index):
             guard model.drop.destinations.indices.contains(index) else { return }
-            FileSender.send(urls, to: model.drop.destinations[index])
+            let destination = model.drop.destinations[index]
+            guard let action = FileAction(rawValue: destination.id) else { return FileSender.send(urls, to: destination) }
+            if action != .copyPath { registry.select(shelf.id) }
+            shelf.perform(action, on: urls)
         }
     }
 
