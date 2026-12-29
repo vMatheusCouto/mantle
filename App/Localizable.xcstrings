@@ -3840,6 +3840,40 @@
         }
       }
     },
+    "Even when it’s locked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even when it’s locked."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Até com a tela bloqueada."
+          }
+        }
+      }
+    },
+    "Show on the Lock Screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show on the Lock Screen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar na Tela Bloqueada"
+          }
+        }
+      }
+    },
     "Show My Music": {
       "extractionState": "manual",
       "localizations": {
@@ -3908,6 +3942,23 @@
         }
       }
     },
+    "Works with Apple Music and Spotify.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with Apple Music and Spotify."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona com Apple Music e Spotify."
+          }
+        }
+      }
+    },
     "The notch opens when a timer ends, then gets out of the way.": {
       "extractionState": "manual",
       "localizations": {
@@ -3942,6 +3993,23 @@
         }
       }
     },
+    "Your music and its lyrics, on the lock screen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your music and its lyrics, on the lock screen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua música e a letra, na tela bloqueada."
+          }
+        }
+      }
+    },
     "macOS will ask for your permission.": {
       "extractionState": "manual",
       "localizations": {
@@ -3955,6 +4023,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "O macOS vai pedir sua permissão."
+          }
+        }
+      }
+    },
+    "Lock Screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock Screen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tela Bloqueada"
+          }
+        }
+      }
+    },
+    "Show music and lyrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show music and lyrics"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar música e letra"
+          }
+        }
+      }
+    },
+    "Works with Apple Music and Spotify. Lyrics are looked up on lrclib.net.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with Apple Music and Spotify. Lyrics are looked up on lrclib.net."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona com Apple Music e Spotify. As letras são buscadas em lrclib.net."
+          }
+        }
+      }
+    },
+    "Touch ID or Enter Password": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID or Enter Password"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID ou Digite a Senha"
+          }
+        }
+      }
+    },
+    "Show Lyrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Lyrics"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar Letra"
           }
         }
       }

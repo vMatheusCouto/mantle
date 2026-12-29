@@ -21,7 +21,7 @@ struct MantleApp: App {
         }
 
         Settings {
-            SettingsView(settings: appDelegate.settings, registry: appDelegate.registry, activities: appDelegate.activities, levels: appDelegate.levels, access: appDelegate.activityAccess, runSetup: appDelegate.showSetup)
+            SettingsView(settings: appDelegate.settings, registry: appDelegate.registry, activities: appDelegate.activities, levels: appDelegate.levels, lockScreen: appDelegate.lockScreen, access: appDelegate.activityAccess, runSetup: appDelegate.showSetup)
         }
         .commands {
             // Quitting from here would also take the notch away, and without a

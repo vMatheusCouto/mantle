@@ -34,6 +34,23 @@
           }
         }
       }
+    },
+    "NSAudioCaptureUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantle draws the sound wave of your music on the lock screen. It hears only the player, and keeps nothing."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mantle desenha a onda sonora da sua música na tela bloqueada. Ele ouve só o player e não guarda nada."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

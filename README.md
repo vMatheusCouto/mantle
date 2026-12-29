@@ -17,9 +17,11 @@ https://github.com/user-attachments/assets/e1d0a8bc-7550-469f-9f09-70f271194e40
 - **Compact activities** beside the notch: media, timer, upcoming events, file dock, calls, screen recording, status changes and activities from other apps
 - **Short events** that open the notch for a moment, such as a timer that ends or a meeting about to start
 - **Volume and brightness** beside the notch, in place of the macOS indicator if you like
-- **Files in hand**: drag files to the notch to keep them there, or send them with AirDrop or Blip
-- **Expanded panel** with a media player, timer, calendar, file dock and clipboard history
-- **Private by design**: clipboard history stays in memory, and calendar events never leave your Mac
+- **Files in hand**: drag files to the notch to keep, compress or convert them, or send them with AirDrop or Blip
+- **Lock screen**: your music, with lyrics that follow the singer, for songs in Apple Music and Spotify
+- **Swipes**: two fingers sideways change the song, down opens the notch and up closes it
+- **Expanded panel** with a media player, timer with focus sessions, calendar, file dock and clipboard history
+- **Private by design**: clipboard history stays in memory, and calendar events never leave your Mac. With the lock screen on, Mantle looks up lyrics on [LRCLIB](https://lrclib.net) by the title, artist, album and length of the song
 - **Customizable**: choose and reorder modules, set how the notch opens, and turn on progressive blur inside or around it
 - **Open to other apps** through [MantleSDK](Packages/MantleSDK/README.md), a command line tool, links and Shortcuts
 

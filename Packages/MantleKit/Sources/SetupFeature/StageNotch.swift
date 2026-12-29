@@ -14,7 +14,9 @@ final class StageNotch {
     let model: NotchModel
     let registry: ModuleRegistry
     let settings: MantleSettings
-    private let media = MediaModule.sample()
+    private let media: MediaModule
+    /// The real one, with the song of the setup.
+    let lockScreen: LockScreen
     private let timer = TimerModule()
     private let calendar = CalendarModule()
     private let levels: LevelsModule
@@ -30,6 +32,8 @@ final class StageNotch {
 
     /// - Parameter playsMusic: Whether the song is heard, not only shown.
     init(geometry: NotchGeometry, playsMusic: Bool = false) {
+        media = .sample()
+        lockScreen = .sample(media: media, lyrics: Self.lyrics)
         hasMusic = playsMusic
         score = StageScore(isHeard: playsMusic)
         // Its own settings, emptied each time, so performing saves nothing.
@@ -100,6 +104,12 @@ final class StageNotch {
                     // The bar means what it says.
                     score.level = Float(value)
                 }
+            case .lock:
+                // From the start again when the song is over.
+                while true {
+                    try await Task.sleep(for: .seconds(192 - max(score.time, 0).truncatingRemainder(dividingBy: 192) + 0.05))
+                    showSong()
+                }
             case .finish:
                 settings.opensOnHover = true
                 model.setHasActivity(true)
@@ -126,6 +136,20 @@ final class StageNotch {
         timer.reset()
         levels.stop()
     }
+
+    /// Each line starts with a bar, and all of them again every eight.
+    private static let lyrics: String = {
+        let lines = [
+            (0, "The light comes down slowly"), (3, "and it stays for a while"), (6, "Blue hour, hold me here"),
+            (12, "The city hums below us"), (15, "and nobody turns on the light"), (18, "Blue hour, don’t let go"),
+        ]
+        return (0..<8).flatMap { verse in
+            lines.map { start, text in
+                let time = verse * 24 + start
+                return "[\(time / 60):\(String(format: "%02d", time % 60)).00] \(text)"
+            }
+        }.joined(separator: "\n")
+    }()
 
     /// The song that plays, at the place it is at.
     private func showSong() {
