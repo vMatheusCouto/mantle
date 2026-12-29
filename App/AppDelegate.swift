@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         modules: Self.mediaModules(settings: settings) + [
             timer, calendar, activities, shelf, clipboard, StatusModule(), CallModule(), RecordingModule(), levels,
         ],
+        essentials: [Updater.shared.module],
         settings: settings
     )
     private lazy var coordinator = NotchScreenCoordinator(settings: settings) { [registry, shelf, weak self] model in
@@ -39,6 +40,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let self else { return }
         coordinator.toggleKeyboard(for: clipboard, in: registry)
     }
+
+    /// The version that ran before, or an empty string if it was too old to say.
+    /// Nil on a first launch.
+    /// Read before anything else can save a setting.
+    private let previousVersion = AppDelegate.recordVersion()
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         AppDependencyManager.shared.add(dependency: self.timer)
@@ -72,6 +78,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clipboardShortcut.register(NotchShortcut(rawValue: history) ?? .none)
     }
 
+    /// Says that Mantle was updated, then goes on to the setup if it was never done.
+    func welcome() {
+        let version = Bundle.main.version
+        Task {
+            if let previousVersion, previousVersion != version.id {
+                // Lets the notch settle first.
+                try? await Task.sleep(for: .seconds(1))
+                await Updater.shared.module.celebrate(version.name)
+                try? await Task.sleep(for: .seconds(0.35))
+            }
+            if !settings.hasFinishedSetup { showSetup() }
+        }
+    }
+
+    #if DEBUG
+    /// Plays an update without one, up to the setup it may lead to.
+    func previewUpdate() {
+        let module = Updater.shared.module, version = Bundle.main.version.name
+        module.offer(version) { [weak self] installs in
+            guard installs else { return }
+            Task {
+                for step in 1...20 {
+                    try? await Task.sleep(for: .milliseconds(150))
+                    module.load(Double(step) / 20)
+                }
+                await module.install()
+                await module.celebrate(version)
+                try? await Task.sleep(for: .seconds(0.35))
+                self?.showSetup()
+            }
+        }
+    }
+    #endif
+
+    private static func recordVersion() -> String? {
+        let defaults = UserDefaults.standard, key = "lastVersion"
+        let isNew = (defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).isEmpty
+        let previous = defaults.string(forKey: key)
+        defaults.set(Bundle.main.version.id, forKey: key)
+        return isNew ? nil : previous ?? ""
+    }
+
     func showSetup() {
         coordinator.isAway = true
         setup.show(settings: settings, registry: registry, calendar: calendar, levels: levels) { [weak self] in
@@ -93,5 +141,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               let frameworks = Bundle.main.privateFrameworksURL else { return [] }
         let library = frameworks.appending(path: "libNowPlayingBridge.dylib")
         return [MediaModule(helper: NowPlayingHelperLocation(script: script, library: library), settings: settings)]
+    }
+}
+
+extension Bundle {
+    /// The name people know, and an identifier that also tells betas apart.
+    fileprivate var version: (name: String, id: String) {
+        let name = object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let build = object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return (name, "\(name) (\(build))")
     }
 }

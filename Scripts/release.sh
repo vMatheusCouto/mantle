@@ -3,12 +3,16 @@
 #
 # usage: Scripts/release.sh <version> [--unnotarized]      for example 2026.12.0-beta.1
 #
-# Needs a Developer ID Application certificate, Config/Local.xcconfig with
-# DEVELOPMENT_TEAM and SPARKLE_PUBLIC_KEY, and notarization credentials saved
-# with: xcrun notarytool store-credentials mantle
+# Needs the update signing key in the login keychain, made once with Sparkle's
+# generate_keys --account mantle. Without the same key, installed copies refuse
+# every later update.
 #
-# With --unnotarized it needs none of these. macOS then blocks the first
-# launch until the user allows it, and the build does not update itself.
+# Also needs a Developer ID Application certificate, Config/Local.xcconfig with
+# DEVELOPMENT_TEAM, and notarization credentials saved with:
+# xcrun notarytool store-credentials mantle
+#
+# With --unnotarized it needs only the key. macOS then blocks the first launch
+# until the user allows it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,6 +28,23 @@ rm -rf "$out"
 mkdir -p "$out"
 build="$(git rev-list --count HEAD)"
 
+xcodebuild -quiet -resolvePackageDependencies -project Mantle.xcodeproj -scheme Mantle -derivedDataPath "$out/derived"
+sparkle="$out/derived/SourcePackages/artifacts/sparkle/Sparkle/bin"
+key="$("$sparkle/generate_keys" --account mantle -p)" || fail "no update signing key named mantle in the keychain"
+
+# Signs the update and writes the feed. Commit it as appcast.xml after the
+# release is public, or people are offered a missing download.
+feed() {
+    mkdir "$out/updates"
+    ln "$image" "$out/updates/"
+    "$sparkle/generate_appcast" --account mantle \
+        --download-url-prefix "https://github.com/vMatheusCouto/mantle/releases/download/v$version/" \
+        -o "$out/appcast.xml" "$out/updates"
+    grep -q "sparkle:edSignature" "$out/appcast.xml" || fail "the update feed is not signed"
+    echo "$image"
+    echo "$out/appcast.xml"
+}
+
 package() {
     mkdir "$out/image"
     ditto "$1" "$out/image/Mantle.app"
@@ -36,7 +57,7 @@ if [[ "${2:-}" == "--unnotarized" ]]; then
     xcodebuild -quiet -project Mantle.xcodeproj -scheme Mantle -configuration Release \
         -derivedDataPath "$out/derived" -destination "generic/platform=macOS" build \
         MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$build" \
-        CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= SPARKLE_PUBLIC_KEY= \
+        CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= SPARKLE_PUBLIC_KEY="$key" \
         ENABLE_HARDENED_RUNTIME=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
         DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES \
         INSTALL_OWNER="$(id -un)" INSTALL_GROUP="$(id -gn)"
@@ -50,19 +71,18 @@ if [[ "${2:-}" == "--unnotarized" ]]; then
     codesign --verify --deep --strict "$app"
     if grep -rqa "$HOME" "$app"; then fail "the app contains paths of this Mac"; fi
     package "$app"
-    echo "$image"
+    feed
     exit
 fi
 
 team="$(setting DEVELOPMENT_TEAM)"
 [[ -n "$team" ]] || fail "set DEVELOPMENT_TEAM in Config/Local.xcconfig"
-[[ -n "$(setting SPARKLE_PUBLIC_KEY)" ]] || fail "set SPARKLE_PUBLIC_KEY in Config/Local.xcconfig"
 security find-identity -v -p codesigning | grep -q "Developer ID Application.*($team)" || fail "no Developer ID Application certificate for the team"
 xcrun notarytool history --keychain-profile mantle >/dev/null 2>&1 || fail "no notarization credentials named mantle"
 
 xcodebuild -project Mantle.xcodeproj -scheme Mantle -configuration Release \
     -derivedDataPath "$out/derived" -archivePath "$out/Mantle.xcarchive" archive \
-    MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$build" \
+    MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$build" SPARKLE_PUBLIC_KEY="$key" \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" \
     ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS=--timestamp
 
@@ -84,14 +104,4 @@ xcrun notarytool submit "$image" --keychain-profile mantle --wait
 xcrun stapler staple "$image"
 spctl --assess --type open --context context:primary-signature "$image"
 
-# Signs the update with the private key in the login keychain. Commit the feed
-# after the release is public, or people are offered a missing download.
-mkdir "$out/updates"
-ln "$image" "$out/updates/"
-"$out/derived/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_appcast" \
-    --download-url-prefix "https://github.com/vMatheusCouto/mantle/releases/download/v$version/" \
-    -o "$out/appcast.xml" "$out/updates"
-grep -q "sparkle:edSignature" "$out/appcast.xml" || fail "the update feed is not signed"
-
-echo "$image"
-echo "$out/appcast.xml"
+feed

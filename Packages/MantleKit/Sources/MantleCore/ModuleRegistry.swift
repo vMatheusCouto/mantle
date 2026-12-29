@@ -6,13 +6,16 @@ import SwiftUI
 @Observable
 public final class ModuleRegistry {
     public let modules: [any NotchModule]
+    /// Always on, and not among the choices in Settings.
+    private let essentials: [any NotchModule]
     private let settings: MantleSettings
     private var selection: String?
     @ObservationIgnored private var runningIDs: Set<String> = []
     @ObservationIgnored private var isStarted = false
 
-    public init(modules: [any NotchModule], settings: MantleSettings) {
+    public init(modules: [any NotchModule], essentials: [any NotchModule] = [], settings: MantleSettings) {
         self.modules = modules
+        self.essentials = essentials
         self.settings = settings
     }
 
@@ -44,7 +47,7 @@ public final class ModuleRegistry {
     /// Highest priority wins; ties go to the module listed first.
     public var activeModule: (any NotchModule)? {
         var best: (module: any NotchModule, priority: ActivityPriority)?
-        for module in enabledModules where showsCompact(module.id) {
+        for module in essentials + enabledModules where showsCompact(module.id) {
             guard let priority = module.compactPriority else { continue }
             if let current = best, current.priority >= priority { continue }
             best = (module, priority)
@@ -53,7 +56,7 @@ public final class ModuleRegistry {
     }
 
     /// The module with a short expanded event to show, if any.
-    public var alertingModule: (any NotchModule)? { enabledModules.first { showsAlerts($0.id) && $0.alertID != nil } }
+    public var alertingModule: (any NotchModule)? { (essentials + enabledModules).first { showsAlerts($0.id) && $0.alertID != nil } }
 
     /// The tab shown in the expanded panel. Follows the active module until
     /// the user picks another one.
