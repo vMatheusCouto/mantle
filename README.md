@@ -33,7 +33,7 @@ Requires macOS 26 or later.
 2. Open Mantle. macOS blocks it, because betas are not notarized by Apple yet
 3. Go to System Settings → Privacy & Security, scroll down and click **Open Anyway**
 
-Betas do not update themselves. Watch the repository for new releases.
+From beta 3 on, new versions appear in the notch and install with one click. To update from an older beta, quit Mantle first, then follow the steps above and choose **Replace**.
 
 ## Building
 

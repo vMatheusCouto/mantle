@@ -26,7 +26,7 @@ struct ClosedNotchAccessibilityTests {
 
 /// Everything assistive software finds below a view, with its spoken name.
 @MainActor
-private func spokenElements(in root: NSView) -> [(role: String, name: String?, element: NSObject)] {
+func spokenElements(in root: NSView) -> [(role: String, name: String?, element: NSObject)] {
     var found: [(role: String, name: String?, element: NSObject)] = []
     func read(_ name: String, from element: NSObject) -> Any? {
         let selector = NSSelectorFromString(name)

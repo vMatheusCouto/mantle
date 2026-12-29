@@ -2871,23 +2871,6 @@
         }
       }
     },
-    "Want to see only this bar? macOS will ask you to let Mantle override system protections, since it takes over the volume and brightness keys.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Want to see only this bar? macOS will ask you to let Mantle override system protections, since it takes over the volume and brightness keys."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quer ver só esta barra? O macOS vai pedir que você deixe o Mantle ignorar as proteções do sistema, porque ele assume as teclas de volume e brilho."
-          }
-        }
-      }
-    },
     "Wide": {
       "extractionState": "manual",
       "localizations": {
@@ -2969,23 +2952,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uma pequena barra no notch quando você os altera."
-          }
-        }
-      }
-    },
-    "A timer ends, and the notch opens for a moment. Then it gets out of the way.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A timer ends, and the notch opens for a moment. Then it gets out of the way."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um timer termina e o notch abre por um instante. Depois, sai do caminho."
           }
         }
       }
@@ -3653,23 +3619,6 @@
         }
       }
     },
-    "See your next event and join with one click. Your events never leave this Mac.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See your next event and join with one click. Your events never leave this Mac."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veja seu próximo evento e entre com um clique. Seus eventos nunca saem deste Mac."
-          }
-        }
-      }
-    },
     "Show events before they start": {
       "extractionState": "manual",
       "localizations": {
@@ -3806,23 +3755,6 @@
         }
       }
     },
-    "Turn On": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn On"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ativar"
-          }
-        }
-      }
-    },
     "Volume": {
       "extractionState": "manual",
       "localizations": {
@@ -3874,23 +3806,6 @@
         }
       }
     },
-    "Want to see only this bar? macOS will ask you to turn on Mantle under Accessibility.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Want to see only this bar? macOS will ask you to turn on Mantle under Accessibility."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quer ver só esta barra? O macOS vai pedir que você ative o Mantle em Acessibilidade."
-          }
-        }
-      }
-    },
     "Welcome to Mantle": {
       "extractionState": "manual",
       "localizations": {
@@ -3921,6 +3836,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sua música, sempre por perto."
+          }
+        }
+      }
+    },
+    "Show My Music": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show My Music"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar Minha Música"
+          }
+        }
+      }
+    },
+    "Open for Timers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open for Timers"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir para Timers"
+          }
+        }
+      }
+    },
+    "Show Volume and Brightness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Volume and Brightness"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar Volume e Brilho"
+          }
+        }
+      }
+    },
+    "Turn Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Off"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar"
+          }
+        }
+      }
+    },
+    "The notch opens when a timer ends, then gets out of the way.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The notch opens when a timer ends, then gets out of the way."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O notch abre quando um timer termina e depois sai do caminho."
+          }
+        }
+      }
+    },
+    "See your next event and join with one click.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your next event and join with one click."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veja seu próximo evento e entre com um clique."
+          }
+        }
+      }
+    },
+    "macOS will ask for your permission.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS will ask for your permission."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O macOS vai pedir sua permissão."
           }
         }
       }

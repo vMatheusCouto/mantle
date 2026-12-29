@@ -112,6 +112,43 @@ struct SetupTests {
         #expect(settings.progressiveBlur == false)
     }
 
+    /// Pressed as VoiceOver would.
+    @Test(arguments: [SetupStep.music, .moments, .levels], [true, false])
+    func buttonsTurnOptionsOnAndOff(_ step: SetupStep, accepts: Bool) async throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let settings = MantleSettings(defaults: defaults)
+        let calendar = CalendarModule(settings: settings), levels = LevelsModule(settings: settings)
+        let registry = ModuleRegistry(modules: [MediaModule.sample(), TimerModule(), calendar, levels], settings: settings)
+        var isOn: Bool {
+            switch step {
+            case .music: registry[isEnabled: "media"]
+            case .moments: registry.showsAlerts("timer")
+            default: registry[isEnabled: levels.id]
+            }
+        }
+        // From the other state, so the button has something to change.
+        registry[isEnabled: "media"] = !accepts
+        registry.setShowsAlerts(!accepts, id: "timer")
+        registry[isEnabled: levels.id] = !accepts
+        let window = StageWindow(frame: Self.screen)
+        window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        let content = NSHostingView(rootView: SetupView(
+            settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch(), step: step
+        ) {})
+        content.sizingOptions = []
+        window.contentView = content
+        window.orderFrontRegardless()
+        defer { window.close() }
+        try await Task.sleep(for: .seconds(3))
+        let titles = accepts ? ["Show My Music", "Open for Timers", "Show Volume and Brightness"] : ["Not Now"]
+        let button = try #require(spokenElements(in: content).first { $0.role == "AXButton" && titles.contains($0.name ?? "") }?.element)
+        let press = NSSelectorFromString("accessibilityPerformPress")
+        try #require(button.responds(to: press))
+        _ = button.perform(press)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(isOn == accepts)
+    }
+
     @Test func aCardStaysWhileInSystemSettings() async throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let settings = MantleSettings(defaults: defaults)
@@ -148,6 +185,16 @@ struct SetupTests {
             notch.pointerMoved(to: nil)
             #expect(!notch.model.isPointerInside)
         }
+    }
+
+    @Test func thePointerNeverClosesAScene() async throws {
+        let notch = notch()
+        await notch.perform(.look, reduceMotion: false)
+        #expect(notch.model.presentation == .expanded)
+        notch.pointerMoved(to: CGPoint(x: 20, y: 10))
+        notch.pointerMoved(to: nil)
+        try await Task.sleep(for: .seconds(1))
+        #expect(notch.model.presentation == .expanded)
     }
 
     @Test func theNotchRestsBetweenSteps() async throws {

@@ -138,7 +138,8 @@ final class StageNotch {
     /// - Parameter point: From the top center of the notch.
     func pointerMoved(to point: CGPoint?) {
         let size = model.hoverSize
-        let isInside = point.map { abs($0.x) <= size.width / 2 && $0.y <= size.height } ?? false
+        // Until it is someone’s turn, the scene alone opens and closes it.
+        let isInside = settings.opensOnHover && point.map { abs($0.x) <= size.width / 2 && $0.y <= size.height } ?? false
         guard isInside != model.isPointerInside else { return }
         if isInside { model.pointerEntered() } else { model.pointerExited() }
     }
