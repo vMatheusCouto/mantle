@@ -121,7 +121,7 @@ public struct ModuleTabBar: View {
             .clipShape(.capsule)
             // The tint keeps white symbols readable over bright windows.
             .glassEffect(.clear.tint(.black.opacity(0.12)).interactive(), in: .capsule)
-            .background { if sharing != nil { DropCatcher() } }
+            .background { if sharing != nil { DropCatcher() } else { nearMisses(modules) } }
             .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: selected)
             .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: sharing != nil)
             .accessibilityElement(children: .contain)
@@ -129,6 +129,20 @@ public struct ModuleTabBar: View {
         }
     }
 
+    /// A click just beside the tabs picks the nearest one, instead of going to
+    /// the app behind.
+    private func nearMisses(_ modules: [any NotchModule]) -> some View {
+        Rectangle().fill(.black.opacity(0.02))
+            .contentShape(.rect)
+            .onTapGesture { location in
+                let index = Int(((location.x - Self.reach - 4) / Self.tabSize.width).rounded(.down))
+                registry.select(modules[min(max(index, 0), modules.count - 1)].id)
+            }
+            .padding(-Self.reach)
+            .accessibilityHidden(true)
+    }
+
+    private static let reach = NotchModel.tabBarSpacing
     private static let tabSize = CGSize(width: 42, height: 32)
 
     private func tab(for module: any NotchModule, isSelected: Bool) -> some View {

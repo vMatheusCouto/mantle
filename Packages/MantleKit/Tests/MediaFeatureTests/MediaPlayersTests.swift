@@ -17,6 +17,12 @@ struct MediaPlayersTests {
         MediaMessage(id: id, bundle: bundle, isCurrent: current, title: "Song \(id)", isPlaying: playing, pid: 1)
     }
 
+    /// However long a busy Mac takes.
+    private func wait(until condition: () -> Bool) async throws {
+        for _ in 0..<600 where !condition() { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(condition())
+    }
+
     @Test func pausedMediaStaysForAsLongAsChosen() throws {
         let media = try module()
         media.receive(MediaUpdate(players: [player("a", playing: true, current: true)]), now: start)
@@ -106,12 +112,115 @@ struct MediaPlayersTests {
         // A report from before the jump.
         media.receive(song(at: 10, playing: true, on: now), now: now)
         #expect(abs(position() - 60) < 0.5)
-        media.receive(song(at: 60, playing: true, on: now), now: now)
+        media.receive(song(at: 60, playing: true, on: .now))
         #expect(media.focused?.isSeeking == false && abs(position() - 60) < 0.5)
         // A player that never jumps wins in the end.
         media.send(.seek(90))
         media.releaseSeek()
         #expect(abs(position() - 60) < 0.5)
+    }
+
+    @Test func pausingShowsAtOnceAndOnlyOnce() async throws {
+        let media = try module(), now = Date.now
+        media.deliver = { _, _ in }
+        media.receive(song(at: 10, playing: true, on: now), now: now)
+        media.send(.toggle)
+        #expect(media.state?.isPlaying == false && media.focused != nil)
+        // From before the click, then the answer, then a straggler.
+        for playing in [true, false, true] {
+            media.receive(song(at: 10, playing: playing, on: now), now: now)
+            #expect(media.state?.isPlaying == false)
+        }
+        media.receive(song(at: 10, playing: false, on: now), now: now)
+        // Changing one's mind right away.
+        media.send(.toggle)
+        #expect(media.state?.isPlaying == true)
+        media.receive(song(at: 10, playing: true, on: now), now: now)
+        try await wait { media.focused?.awaited == nil }
+        #expect(media.state?.isPlaying == true)
+        media.receive(song(at: 10, playing: false, on: now), now: now)
+        #expect(media.state?.isPlaying == false)
+    }
+
+    @Test(arguments: [true, false]) func theTimeStaysWhenPausing(fromMantle: Bool) async throws {
+        let media = try module(), started = Date.now.addingTimeInterval(-19)
+        media.deliver = { _, _ in }
+        media.receive(song(at: 10, playing: true, on: started))
+        if fromMantle { media.send(.toggle) }
+        func position() -> Double { media.state?.position(at: .now) ?? -1 }
+        // Paused, with the position from 19 seconds ago, and then the right one.
+        media.receive(song(at: 10, playing: false, on: started))
+        #expect(media.state?.isPlaying == false && abs(position() - 29) < 0.3)
+        media.receive(song(at: 29.1, playing: false, on: .now))
+        #expect(abs(position() - 29) < 0.3)
+        try await Task.sleep(for: .seconds(1.1))
+        #expect(media.state?.isPlaying == false && abs(position() - 29) < 0.3)
+        // And on again, first with an old report.
+        if fromMantle { media.send(.toggle) }
+        media.receive(song(at: 29.1, playing: true, on: .now))
+        #expect(media.state?.isPlaying == true && abs(position() - 29.1) < 0.3)
+    }
+
+    @Test func aJumpSurvivesPausingAndPlaying() async throws {
+        let media = try module(), started = Date.now.addingTimeInterval(-19)
+        media.deliver = { _, _ in }
+        func position() -> Double { media.state?.position(at: .now) ?? -1 }
+        let before = song(at: 10, playing: true, on: started)
+        media.receive(before)
+        media.send(.seek(60))
+        media.receive(before)
+        media.send(.toggle)
+        // Both from before the jump.
+        media.receive(song(at: 10, playing: false, on: started))
+        media.receive(before)
+        #expect(media.state?.isPlaying == false && abs(position() - 60) < 0.3)
+        media.send(.toggle)
+        media.receive(before)
+        #expect(media.state?.isPlaying == true && abs(position() - 60) < 0.3)
+        let landed = Date.now
+        media.receive(song(at: 60, playing: true, on: landed))
+        try await wait { media.focused?.awaited == nil && media.focused?.isSeeking == false }
+        media.receive(before)
+        #expect(media.state?.isPlaying == true && abs(position() - 60 - Date.now.timeIntervalSince(landed)) < 0.3)
+    }
+
+    @Test func thePlayerItselfHasTheLastWord() async throws {
+        let media = try module(), started = Date.now.addingTimeInterval(-19)
+        media.deliver = { _, _ in }
+        let asked = Date.now
+        media.locate = { _, _ in (60.5, asked) }
+        func error() -> Double { abs((media.state?.position(at: .now) ?? 0) - 60.5 - Date.now.timeIntervalSince(asked)) }
+        var message = song(at: 10, playing: true, on: started)
+        message.players[0].bundle = "com.apple.Music"
+        message.players[0].pid = 1
+        media.receive(message)
+        media.send(.seek(60))
+        // Never reports the jump.
+        media.receive(message)
+        try await wait { media.focused?.isSeeking == false }
+        #expect(error() < 0.3)
+        media.receive(message)
+        #expect(error() < 0.3)
+    }
+
+    @Test func theTimeNeverTicksBack() {
+        let steady = SteadyPosition()
+        #expect(steady.next(112.1, isPlaying: true) == 112.1)
+        #expect(steady.next(111.8, isPlaying: true) == 112.1)
+        #expect(steady.next(112.9, isPlaying: false) == 112.1)
+        #expect(steady.next(112.4, isPlaying: true) == 112.4)
+        // Real jumps still count.
+        #expect(steady.next(30, isPlaying: false) == 30)
+    }
+
+    @Test func aPlayerThatIgnoresTheClickWinsInTheEnd() async throws {
+        let media = try module(), now = Date.now
+        media.deliver = { _, _ in }
+        media.receive(song(at: 10, playing: true, on: now), now: now)
+        media.send(.toggle)
+        #expect(media.state?.isPlaying == false)
+        for _ in 0..<80 where media.state?.isPlaying == false { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(media.state?.isPlaying == true && media.focused?.pausedAt == nil)
     }
 
     @Test func aFinishedSongPlaysAgainBeforeItJumps() throws {

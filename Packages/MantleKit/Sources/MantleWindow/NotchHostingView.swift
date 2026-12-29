@@ -17,6 +17,11 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
         sizingOptions = []
         safeAreaRegions = []
         observeBody()
+        model.isBusy = { [weak model] in
+            // Files picked up in the File Dock are meant to leave.
+            guard model?.drop.isFromDock == false else { return false }
+            return NSEvent.pressedMouseButtons != 0 || RunLoop.main.currentMode == .eventTracking
+        }
     }
 
     @available(*, unavailable)
@@ -28,9 +33,10 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private var bodyRect: NSRect {
-        let size = model.hoverSize, leading = model.hoverLeading
+        let margin = model.hoverMargin, leading = model.hoverLeading + margin
+        let size = CGSize(width: model.hoverSize.width + margin, height: model.hoverSize.height + margin)
         // Reaches past the top so the very edge of the screen counts as inside.
-        let rect = NSRect(x: bounds.midX - size.width / 2 - leading, y: 0, width: size.width + leading, height: size.height)
+        let rect = NSRect(x: bounds.midX - model.hoverSize.width / 2 - leading, y: 0, width: size.width + leading, height: size.height)
         return isFlipped
             ? NSRect(x: rect.minX, y: -2, width: rect.width, height: rect.height + 2)
             : NSRect(x: rect.minX, y: bounds.maxY - rect.height, width: rect.width, height: rect.height + 2)
@@ -40,6 +46,7 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
         withObservationTracking {
             _ = model.hoverSize
             _ = model.hoverLeading
+            _ = model.hoverMargin
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.updateTrackingAreas()
@@ -75,6 +82,22 @@ final class NotchHostingView<Content: View>: NSHostingView<Content> {
     override func mouseExited(with event: NSEvent) {
         guard event.trackingArea === hoverArea else { return super.mouseExited(with: event) }
         setPointerInside(false)
+    }
+
+    /// Only a trackpad says when fingers touch it, so a mouse wheel does nothing.
+    override func scrollWheel(with event: NSEvent) {
+        guard model.settings.answersSwipes, !event.phase.isEmpty else { return super.scrollWheel(with: event) }
+        if event.phase.contains(.began) || event.phase.contains(.mayBegin) { model.swipeBegan() }
+        // The same movement scrolls the other way with natural scrolling off.
+        let sign: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1
+        if model.swipeMoved(by: CGSize(width: event.scrollingDeltaX * sign, height: event.scrollingDeltaY * sign), at: event.timestamp) {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
+            if model.swipeEnded(at: event.timestamp, isCancelled: event.phase.contains(.cancelled)) {
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            }
+        }
     }
 
     private func setPointerInside(_ isInside: Bool) {

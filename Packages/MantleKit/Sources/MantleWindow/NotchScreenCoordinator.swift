@@ -126,6 +126,12 @@ public final class NotchScreenCoordinator {
     /// the notch closes. Closes it if the keyboard already does.
     public func toggleKeyboard(for module: any NotchModule & KeyboardNavigable, in registry: ModuleRegistry) {
         if let keyboard { return keyboard.model.close() }
+        takeKeyboard(for: module, in: registry)
+    }
+
+    /// Lets the keyboard control one module of the notch.
+    public func takeKeyboard(for module: any NotchModule & KeyboardNavigable, in registry: ModuleRegistry) {
+        endKeyboard()
         guard let display = pointedDisplay, registry.panelModules.contains(where: { $0.id == module.id }) else { return }
         let model = display.model
         registry.select(module.id)
@@ -143,6 +149,7 @@ public final class NotchScreenCoordinator {
         panel.onCancel = { [weak model] in model?.close() }
         panel.setFrameOrigin(NSPoint(x: display.panel.frame.midX, y: display.panel.frame.maxY - 1))
         keyboard = (panel, model, module)
+        model.isHeld = true
         panel.makeKeyAndOrderFront(nil)
         observeKeyboard(of: model)
     }
@@ -157,9 +164,13 @@ public final class NotchScreenCoordinator {
         if !isOpen { endKeyboard() }
     }
 
+    /// Hands the keyboard back and leaves the notch open.
+    public func releaseKeyboard() { endKeyboard() }
+
     private func endKeyboard() {
-        guard let (panel, _, module) = keyboard else { return }
+        guard let (panel, model, module) = keyboard else { return }
         keyboard = nil
+        model.isHeld = false
         panel.onCancel = {}
         panel.close()
         module.setKeyboardActive(false)

@@ -169,6 +169,12 @@ private struct GeneralSettingsView: View {
                 }
                 Toggle("Show on displays without a notch", isOn: $settings.showsOnDisplaysWithoutNotch)
             }
+            Section("Trackpad") {
+                Toggle(isOn: $settings.answersSwipes) {
+                    Text("Swipe on the notch")
+                    Text("Sideways changes the song. Down opens the notch, and up closes it.")
+                }
+            }
             Section("Media") {
                 Picker("Keep paused media for", selection: $settings.mediaStay) {
                     ForEach(MediaStay.allCases) { Text($0.title).tag($0) }

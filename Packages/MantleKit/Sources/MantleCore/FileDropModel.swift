@@ -32,19 +32,22 @@ public final class FileDropModel {
         public var sends: Bool { self != .keep }
     }
 
-    /// An app that files can be sent with.
+    /// An app that files can be sent with, or something done to them here.
     public struct Destination: Sendable, Identifiable {
         /// Size of the icon, in points.
-        public static let iconSide: CGFloat = 24
+        public static let iconSide: CGFloat = 20
 
         public let id: String
         public let title: String
         public let icon: CGImage?
+        /// Drawn if there is no icon.
+        public let symbol: String?
 
-        public init(id: String, title: String, icon: CGImage?) {
+        public init(id: String, title: String, icon: CGImage?, symbol: String? = nil) {
             self.id = id
             self.title = title
             self.icon = icon
+            self.symbol = symbol
         }
     }
 
@@ -52,7 +55,7 @@ public final class FileDropModel {
     /// Height below the hardware notch.
     public nonisolated static let height: CGFloat = 140
     public nonisolated static let barHeight: CGFloat = 46
-    static let destinationWidth: CGFloat = 116
+    static let destinationWidth: CGFloat = 66
 
     /// Files are close, so what they need can be built before anything moves.
     public private(set) var isNear = false

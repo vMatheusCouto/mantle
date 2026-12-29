@@ -97,6 +97,51 @@ struct NotchModelTests {
         #expect(model.hoverSize.height == model.bodySize.height + NotchModel.tabBarSpacing + NotchModel.tabBarHeight)
     }
 
+    @Test func strayingForAMomentKeepsItOpen() async throws {
+        let model = try makeModel(hoverDelay: 0)
+        #expect(model.hoverMargin == 0, "Closed, it only answers on the notch itself")
+        model.pointerEntered()
+        model.open()
+        #expect(model.hoverMargin > 10)
+        model.pointerExited()
+        // Without a pause, as a busy Mac may take longer than the notch waits.
+        await Task.yield()
+        #expect(model.presentation == .expanded)
+        model.pointerEntered()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(model.presentation == .expanded)
+    }
+
+    @Test func waitsForButtonsMenusAndTyping() async throws {
+        let model = try makeModel(hoverDelay: 0)
+        var isBusy = true
+        model.isBusy = { isBusy }
+        model.open()
+        model.pointerExited()
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(model.presentation == .expanded)
+        isBusy = false
+        try await wait { model.presentation == .idle }
+        model.isHeld = true
+        model.open()
+        model.pointerExited()
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(model.presentation == .expanded)
+        model.isHeld = false
+        try await wait { model.presentation == .idle }
+    }
+
+    @Test func aShortEventStaysUnderThePointer() async throws {
+        let model = try makeModel(hoverDelay: 0), news = Announcement<Int>()
+        news.show(1, for: .milliseconds(100))
+        model.setHasAlert(true)
+        model.pointerEntered()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(news.value == 1)
+        model.pointerExited()
+        try await wait { news.value == nil }
+    }
+
     @Test func compactGrowsOnlyHorizontally() throws {
         let model = try makeModel(hoverDelay: 0)
         let idle = model.bodySize

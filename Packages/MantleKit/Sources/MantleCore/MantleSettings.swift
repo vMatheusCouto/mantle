@@ -59,6 +59,16 @@ public final class MantleSettings {
     /// How long paused media stays in the notch.
     public var mediaStay: MediaStay { didSet { defaults.set(mediaStay.rawValue, forKey: Key.mediaStay) } }
 
+    /// Answers two fingers on the trackpad.
+    public var answersSwipes: Bool { didSet { defaults.set(answersSwipes, forKey: Key.answersSwipes) } }
+
+    /// Minutes of work between two breaks.
+    public var focusMinutes: Int { didSet { defaults.set(focusMinutes, forKey: Key.focusMinutes) } }
+    public nonisolated static let focusChoices = [15, 20, 25, 30, 45, 50, 60]
+    /// Minutes of a short break. The long one takes three times as much.
+    public var breakMinutes: Int { didSet { defaults.set(breakMinutes, forKey: Key.breakMinutes) } }
+    public nonisolated static let breakChoices = [3, 5, 10, 15]
+
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key {
@@ -74,6 +84,9 @@ public final class MantleSettings {
         static let openShortcut = "openShortcut"
         static let clipboardShortcut = "clipboardShortcut"
         static let mediaStay = "mediaStay"
+        static let answersSwipes = "answersSwipes"
+        static let focusMinutes = "focusMinutes"
+        static let breakMinutes = "breakMinutes"
         static let panelWidth = "panelWidth"
         static let backgroundBlurStrength = "backgroundBlurStrength"
         static let playsHaptics = "playsHaptics"
@@ -97,6 +110,10 @@ public final class MantleSettings {
         openShortcut = defaults.string(forKey: Key.openShortcut) ?? "none"
         clipboardShortcut = defaults.string(forKey: Key.clipboardShortcut) ?? "optionV"
         mediaStay = defaults.string(forKey: Key.mediaStay).flatMap(MediaStay.init) ?? .fiveMinutes
+        answersSwipes = defaults.object(forKey: Key.answersSwipes) as? Bool ?? true
+        let focus = defaults.integer(forKey: Key.focusMinutes), rest = defaults.integer(forKey: Key.breakMinutes)
+        focusMinutes = Self.focusChoices.contains(focus) ? focus : 25
+        breakMinutes = Self.breakChoices.contains(rest) ? rest : 5
         playsHaptics = defaults.bool(forKey: Key.playsHaptics)
         optedInModuleIDs = Set(defaults.stringArray(forKey: Key.optedInModuleIDs) ?? [])
         replacesSystemLevels = defaults.bool(forKey: Key.replacesSystemLevels)

@@ -110,7 +110,7 @@ struct PlayerPicker: View {
                         .opacity(isLit ? 1 : 0.45)
                 }
             }
-            .contentShape(.circle)
+            .contentShape(.circle.inset(by: -3))
     }
 }
 
@@ -144,6 +144,7 @@ struct MediaPanel: View {
                 }
             }
             .frame(height: PanelStyle.tileSize)
+            .turning(module.turn)
         } else {
             PanelMessage("Nothing Playing", symbol: "music.note", detail: "Play something to control it here.")
         }
@@ -172,16 +173,30 @@ struct MediaPanel: View {
     }
 }
 
-private struct PlaybackBar: View {
+/// Players correct their position by a moment when they start or stop. The time
+/// waits instead of ticking back, and stands still while nothing plays.
+@MainActor
+final class SteadyPosition {
+    private var last: TimeInterval?
+
+    func next(_ position: TimeInterval, isPlaying: Bool) -> TimeInterval {
+        if let last, isPlaying ? position < last && last - position < 1 : abs(position - last) < 1 { return last }
+        last = position
+        return position
+    }
+}
+
+struct PlaybackBar: View {
     let state: MediaState
     let duration: TimeInterval
     let onSeek: (TimeInterval) -> Void
     @State private var dragged: TimeInterval?
+    @State private var steady = SteadyPosition()
 
     var body: some View {
         // Only exists while the panel is open, and stops ticking when paused.
         TimelineView(.animation(minimumInterval: 0.5, paused: !state.isPlaying)) { context in
-            let position = dragged ?? state.position(at: context.date)
+            let position = steady.next(dragged ?? state.position(at: context.date), isPlaying: state.isPlaying || dragged != nil)
             HStack(spacing: 8) {
                 Text(format(position))
                 GeometryReader { proxy in
@@ -218,5 +233,31 @@ private struct PlaybackBar: View {
     private func format(_ value: TimeInterval) -> String {
         Duration.seconds(value.rounded(.down))
             .formatted(.time(pattern: duration >= 3600 ? .hourMinuteSecond : .minuteSecond))
+    }
+}
+
+/// The sound wave, or for a moment the way a swipe went.
+struct SkipIndicator: View {
+    let isPlaying: Bool
+    let tint: Color
+    let forward: Bool?
+    @State private var last = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let isSkipping = forward != nil
+        PlayingIndicator(isPlaying: isPlaying, tint: tint)
+            .opacity(isSkipping ? 0 : 1)
+            .scaleEffect(isSkipping && !reduceMotion ? 0.8 : 1)
+            .overlay {
+                Image(systemName: forward ?? last ? "forward.fill" : "backward.fill")
+                    .foregroundStyle(tint)
+                    .fixedSize()
+                    .opacity(isSkipping ? 1 : 0)
+                    .offset(x: isSkipping || reduceMotion ? 0 : last ? -8 : 8)
+                    .accessibilityHidden(true)
+            }
+            .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: isSkipping)
+            .onChange(of: forward) { if let forward { last = forward } }
     }
 }

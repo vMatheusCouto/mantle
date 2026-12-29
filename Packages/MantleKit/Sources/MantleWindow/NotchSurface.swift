@@ -152,6 +152,8 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
         case .compact:
             compact
                 .frame(width: model.compactWidth, height: model.compactHeight)
+                .offset(x: reduceMotion ? 0 : model.pull.width)
+                .animation(resolved(Motion.compact), value: model.pull.width)
                 .transition(.notchCompact(reduceMotion: reduceMotion))
         case .peek:
             alert

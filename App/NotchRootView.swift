@@ -34,6 +34,12 @@ struct NotchRootView: View {
             acceptsFiles: acceptsFiles,
             receive: receive
         ))
+        .onAppear {
+            model.onSidewaysSwipe = swipe
+            // Open, only the panel in view answers, so nothing changes out of sight.
+            model.onSidewaysDrag = { [registry] in (registry.selectedModule as? any SwipeNavigable)?.drag(to: $0) ?? false }
+            model.onSidewaysDragEnd = { [registry] in (registry.selectedModule as? any SwipeNavigable)?.endDrag(velocity: $0) ?? false }
+        }
         .onChange(of: acceptsFiles, initial: true) { model.drop.isEnabled = acceptsFiles }
         .onChange(of: model.drop.isNear) { _, isNear in
             guard isNear else { return }
@@ -62,6 +68,10 @@ struct NotchRootView: View {
         .onChange(of: registry.activeModule != nil, initial: true) { _, isActive in
             model.setHasActivity(isActive)
         }
+    }
+
+    private func swipe(forward: Bool) -> Bool {
+        registry.enabledModules.lazy.compactMap { $0 as? any SwipeNavigable }.first?.swipe(forward: forward) ?? false
     }
 
     private func showFiles() {

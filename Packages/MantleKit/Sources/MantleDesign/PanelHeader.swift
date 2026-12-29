@@ -60,6 +60,8 @@ public struct HeaderButton: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .controlSize(.regular)
+        // As far as the next button, so a near miss still counts.
+        .background { Color.clear.contentShape(.rect).padding(.horizontal, -3).padding(.vertical, -6).onTapGesture(perform: action).accessibilityHidden(true) }
         .help(title)
         .accessibilityLabel(title)
     }

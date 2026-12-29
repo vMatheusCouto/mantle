@@ -41,7 +41,11 @@ final class KeyboardPanel: NSPanel {
         case 36, 76: onKey(.confirm)
         case 51, 117: onKey(.delete)
         case 53: onCancel()
-        default: break
+        default:
+            guard event.modifierFlags.isDisjoint(with: [.command, .control]), let text = event.characters,
+                  !text.isEmpty, text.unicodeScalars.allSatisfy({ !$0.properties.isDefaultIgnorableCodePoint && $0.value >= 32 && $0.value < 0xF700 })
+            else { return }
+            onKey(.text(text))
         }
     }
 }

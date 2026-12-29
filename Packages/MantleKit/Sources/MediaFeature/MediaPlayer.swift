@@ -11,6 +11,12 @@ struct MediaPlayer: Identifiable {
     var state: MediaState
     var reported: MediaState
     var isSeeking = false
+    /// What a click on play or pause asked for, until the player had time to follow.
+    var awaited: Bool?
+    /// The position in the last report while it played.
+    var playedFrom: TimeInterval?
+    /// The last click or jump. Whatever was measured before knows nothing about it.
+    var touchedAt: Date?
     /// Where to jump once a finished player plays again.
     var resumesAt: TimeInterval?
     /// The one that media keys and system controls reach.
