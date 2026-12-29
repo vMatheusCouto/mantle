@@ -163,7 +163,7 @@ struct LevelIcon: View {
                 case .volume where level.shown == 0:
                     Image(systemName: "speaker.slash.fill").accessibilityLabel("Muted")
                 case .volume:
-                    Image(systemName: "speaker.wave.3.fill", variableValue: level.value).accessibilityLabel("Volume")
+                    SpeakerWaves(value: level.value).accessibilityElement().accessibilityLabel("Volume")
                 case .brightness:
                     Image(systemName: level.value < 0.5 ? "sun.min.fill" : "sun.max.fill").accessibilityLabel("Brightness")
                 }
@@ -172,6 +172,23 @@ struct LevelIcon: View {
             // Keeps the notch still while the symbol changes.
             .frame(width: 24, alignment: .leading)
         }
+    }
+}
+
+/// A speaker with as many waves as it is loud. Drawing a symbol again takes
+/// longer than a frame, so all of them are ready and only fade.
+private struct SpeakerWaves: View {
+    let value: Double
+
+    var body: some View {
+        let waves = min(max(Int((value * 3).rounded(.up)), 1), 3)
+        ZStack(alignment: .leading) {
+            Image(systemName: "speaker.wave.3.fill").opacity(0.3)
+            ForEach(1...3, id: \.self) { count in
+                Image(systemName: "speaker.wave.\(count).fill").opacity(count == waves ? 1 : 0)
+            }
+        }
+        .animation(.smooth(duration: 0.2), value: waves)
     }
 }
 
