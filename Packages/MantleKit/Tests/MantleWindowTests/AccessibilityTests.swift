@@ -50,17 +50,17 @@ private func spokenElements(in root: NSView) -> [(role: String, name: String?, e
 
 /// Fails for every control VoiceOver would announce without a name.
 @MainActor
-func expectSpokenNames(in root: NSView, panel: String) async throws {
+func expectSpokenNames(in root: NSView, panel: String, atLeast count: Int = 2) async throws {
     let interactive = ["AXButton", "AXSlider", "AXCheckBox", "AXLink", "AXImage", "AXProgressIndicator", "AXBusyIndicator"]
     var controls = spokenElements(in: root).filter { interactive.contains($0.role) }
     // Views that appear with an animation can take longer on a busy Mac.
     let deadline = Date.now + 20
-    while controls.count < 2, Date.now < deadline {
+    while controls.count < count, Date.now < deadline {
         try await Task.sleep(for: .milliseconds(500))
         controls = spokenElements(in: root).filter { interactive.contains($0.role) }
     }
     for control in controls {
         #expect(control.name != nil, "\(panel): \(control.role) has no name")
     }
-    #expect(controls.count > 1, "\(panel): no controls found")
+    #expect(controls.count >= count, "\(panel): no controls found")
 }

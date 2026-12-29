@@ -36,16 +36,35 @@ enum SetupStep: Int, CaseIterable {
         }
     }
 
+    /// Muted, like the print of the cover, so no step is louder than another.
+    private func tone(_ red: Double, _ green: Double, _ blue: Double) -> Color { Color(red: red, green: green, blue: blue) }
+
+    /// More of the song joins as there is more to show.
+    var layers: Set<StageScore.Layer> {
+        switch self {
+        // Music holds its breath until the notch has the song.
+        case .hello, .music, .look, .finish: [.air]
+        case .moments, .calendar, .login: [.air, .motion]
+        case .choose, .levels: [.air, .motion, .pulse]
+        }
+    }
+
+    static let white = [Color(white: 0.6), Color(red: 0.42, green: 0.46, blue: 0.54), Color(red: 0.46, green: 0.45, blue: 0.53)]
+
     /// Of the light: middle, left and right.
     var colors: [Color] {
         switch self {
-        case .hello, .finish: [.indigo, .cyan, .pink]
-        case .music: [.orange, .pink, .orange]
-        case .moments: [.orange, .red, .orange]
-        case .choose, .look: [.blue, .teal, .indigo]
-        case .calendar: [.red, .pink, .orange]
-        case .levels: [.cyan, .blue, .mint]
-        case .login: [.green, .mint, .blue]
+        // Only white light, until there is something to show.
+        case .hello: Self.white
+        // Of the cover.
+        case .music: [tone(0.36, 0.52, 0.72), tone(0.27, 0.43, 0.66), tone(0.44, 0.52, 0.68)]
+        case .moments: [tone(0.80, 0.50, 0.26), tone(0.66, 0.36, 0.26), tone(0.76, 0.52, 0.32)]
+        case .choose, .look: [tone(0.30, 0.52, 0.70), tone(0.26, 0.54, 0.60), tone(0.36, 0.42, 0.68)]
+        case .calendar: [tone(0.74, 0.36, 0.38), tone(0.62, 0.32, 0.46), tone(0.72, 0.44, 0.36)]
+        case .levels: [tone(0.34, 0.58, 0.72), tone(0.28, 0.46, 0.70), tone(0.38, 0.62, 0.64)]
+        case .login: [tone(0.36, 0.60, 0.50), tone(0.30, 0.52, 0.56), tone(0.46, 0.60, 0.48)]
+        // The white of the start, warmed by all that came between.
+        case .finish: [tone(0.62, 0.60, 0.60), tone(0.36, 0.48, 0.66), tone(0.64, 0.46, 0.42)]
         }
     }
 }
@@ -60,9 +79,13 @@ struct SetupView: View {
     let notch: StageNotch
     /// Whether macOS is asking for something, so its window needs the room.
     let onAsk: (Bool) -> Void
+    /// Leaves for System Settings, or comes back.
+    let onErrand: (Errand?) -> Void
     let onFinish: () -> Void
     @State private var step: SetupStep
+    @State private var trace: CGFloat = 0
     @State private var isLit = false
+    @State private var glow = 1.0
     @State private var isReady = false
     @State private var hasOpened = false
     @State private var loginItem = LoginItem()
@@ -71,7 +94,7 @@ struct SetupView: View {
     init(
         settings: MantleSettings, registry: ModuleRegistry, calendar: CalendarModule, levels: LevelsModule,
         notch: StageNotch, step: SetupStep = .hello,
-        onAsk: @escaping (Bool) -> Void = { _ in }, onFinish: @escaping () -> Void
+        onAsk: @escaping (Bool) -> Void = { _ in }, onErrand: @escaping (Errand?) -> Void = { _ in }, onFinish: @escaping () -> Void
     ) {
         self.settings = settings
         self.registry = registry
@@ -79,6 +102,7 @@ struct SetupView: View {
         self.levels = levels
         self.notch = notch
         self.onAsk = onAsk
+        self.onErrand = onErrand
         self.onFinish = onFinish
         _step = State(initialValue: step)
     }
@@ -86,16 +110,29 @@ struct SetupView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
-                darkness
-                if step == .look, settings.blursBackground {
-                    NotchBackdrop(strength: settings.backgroundBlurStrength).transition(.opacity)
+                if notch.errand == nil {
+                    darkness
+                    if step == .look, settings.blursBackground {
+                        NotchBackdrop(strength: settings.backgroundBlurStrength).transition(.opacity)
+                    }
+                    // The white light draws back as the first song brings color.
+                    let isWhite = step == .hello || step == .music && !notch.isPlaying
+                    StageLight(colors: SetupStep.white, model: notch.model, isLit: isLit && isWhite)
+                    StageLight(
+                        // Waits in the color it will have.
+                        colors: step == .hello ? SetupStep.music.colors : step.colors,
+                        model: notch.model, isLit: isLit && !isWhite && step != .look
+                    )
+                    .opacity(glow)
+                    NotchTrace(notch: notch.model.geometry.notchRect.size, progress: trace, isOver: isLit)
                 }
-                StageLight(colors: step.colors, model: notch.model, isLit: isLit && step != .look)
                 StageNotchView(notch: notch)
-                if isReady {
-                    words
-                        .padding(.top, proxy.size.height * 0.42)
-                        .transition(.opacity)
+                if let errand = notch.errand {
+                    ErrandCard(errand: errand) { onErrand(nil) }
+                        .padding(.top, notch.model.bodySize.height + 12)
+                        .animation(Motion.resolved(Motion.compact, reduceMotion: reduceMotion), value: notch.model.bodySize.height)
+                } else if isReady {
+                    words(in: proxy.size.height)
                     corners.transition(.opacity)
                 }
             }
@@ -111,20 +148,38 @@ struct SetupView: View {
         .environment(\.colorScheme, .dark)
         .environment(\.controlActiveState, .key)
         .task {
-            // Darkness first, then light, then words.
+            // Darkness, a line of light that finds the notch, then its glow and the words.
             try? await Task.sleep(for: .seconds(0.7))
+            let isOpening = step == .hello && !reduceMotion
+            notch.score.start(withSwell: isOpening)
+            if isOpening {
+                // The two ends meet as the first chord sounds.
+                withAnimation(.timingCurve(0.6, 0, 0.3, 1, duration: 2.4)) { trace = 1 }
+                try? await Task.sleep(for: .seconds(max(-notch.score.time, 0)))
+            }
             isLit = true
-            try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 1.3))
+            try? await notch.score.next(after: reduceMotion ? 0 : 0.5)
             withAnimation(.smooth(duration: 0.8)) { isReady = true }
+        }
+        .task(id: breathes) {
+            // Brightens on the beat and falls until the next.
+            while breathes, (try? await notch.score.next(2, after: 0.1)) != nil {
+                withAnimation(.easeOut(duration: 0.18)) { glow = 1 }
+                try? await Task.sleep(for: .seconds(0.2))
+                withAnimation(.easeInOut(duration: 1.2)) { glow = 0.8 }
+            }
+            withAnimation(.smooth(duration: 0.8)) { glow = 1 }
         }
         .task(id: step) {
             onAsk(false)
+            onErrand(nil)
             if step == .look { copyLook() }
             await notch.perform(step, reduceMotion: reduceMotion)
         }
         .onChange(of: notch.model.presentation) { _, presentation in
             guard step == .finish, presentation == .expanded, !hasOpened else { return }
             withAnimation(stepAnimation) { hasOpened = true }
+            notch.score.play([.air, .motion, .pulse])
         }
         .onChange(of: look) { withAnimation(.smooth(duration: 0.5)) { copyLook() } }
         .onChange(of: calendar.isAllowed) { _, isAllowed in if isAllowed, step == .calendar { go(by: 1) } }
@@ -133,7 +188,16 @@ struct SetupView: View {
             calendar.refreshAccess()
         }
         .task(id: levels.needsPermission) { await levels.waitForPermission() }
-        .onChange(of: levels.needsPermission) { _, needsPermission in if !needsPermission { onAsk(false) } }
+        .onChange(of: levels.needsPermission) { _, needsPermission in
+            if !needsPermission, notch.errand == .accessibility { go(by: 1) }
+        }
+        .task(id: notch.errand) {
+            notch.score.play(notch.errand == nil ? currentLayers : [.air])
+            while notch.errand == .calendar, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                calendar.refreshAccess()
+            }
+        }
     }
 
     /// Opens onto the desktop where the look is chosen.
@@ -148,27 +212,36 @@ struct SetupView: View {
         .animation(.smooth(duration: 1), value: isOpen)
     }
 
-    private var words: some View {
+    /// Fills most of the display, so it is centered between the notch and the button.
+    private var isTall: Bool { step == .choose }
+
+    private func words(in height: CGFloat) -> some View {
         let isDone = step == .finish && hasOpened
         return VStack(spacing: 0) {
+            if isTall { Spacer(minLength: 24) }
             VStack(spacing: 18) {
                 Text(isDone ? "That’s it." : step.title)
                     .font(.system(size: 68, weight: .semibold))
                     .tracking(-1.6)
-                    .foregroundStyle(.white)
+                    // Lit from the notch above.
+                    .foregroundStyle(LinearGradient(colors: [.white, Color(white: 0.72)], startPoint: .top, endPoint: .bottom))
                     .accessibilityAddTraits(.isHeader)
+                    .entrance(0)
                 Text(isDone ? "Right-click the notch anytime for Settings." : step.detail)
                     .font(.system(size: 22))
                     .foregroundStyle(.white.opacity(0.65))
+                    .entrance(1)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 860)
-            choices.padding(.top, 40)
+            choices.padding(.top, 40).entrance(2, isGlass: true)
             Spacer(minLength: 24)
-            buttons.padding(.bottom, 72)
+            buttons.padding(.bottom, 72).entrance(3, isGlass: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Part of the step, so the words before stay in place as they leave.
+        .padding(.top, isTall ? notch.model.geometry.notchRect.height : height * 0.42)
         .id(isDone ? SetupStep.allCases.count : step.rawValue)
         .transition(wordsTransition)
     }
@@ -176,7 +249,8 @@ struct SetupView: View {
     private var wordsTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
-            insertion: AnyTransition(.blurReplace).animation(.smooth(duration: 0.7).delay(0.25)),
+            // Each part makes its own entrance.
+            insertion: .identity,
             removal: AnyTransition(.blurReplace).animation(.smooth(duration: 0.3))
         )
     }
@@ -206,7 +280,7 @@ struct SetupView: View {
         switch step {
         case .calendar where registry[isEnabled: calendar.id] && !calendar.isAllowed:
             offer("Connect Calendar") {
-                onAsk(true)
+                if calendar.needsSettings { onErrand(.calendar) } else { onAsk(true) }
                 calendar.requestAccess()
             }
         case .levels where !registry[isEnabled: levels.id]:
@@ -214,13 +288,16 @@ struct SetupView: View {
         case .levels where !settings.replacesSystemLevels || levels.needsPermission:
             // One more, only for those who want the first.
             VStack(spacing: 18) {
-                Text("Want to see only this bar? macOS will ask you to turn on Mantle under Accessibility.")
+                Text(barHint)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 560)
+                    .fixedSize(horizontal: false, vertical: true)
                     .font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
                 offer("Hide the macOS Bar") {
                     settings.replacesSystemLevels = true
                     levels.refreshPermission()
                     if levels.needsPermission {
-                        onAsk(true)
+                        onErrand(.accessibility)
                         levels.openPermissionSettings()
                     }
                 } decline: {
@@ -241,6 +318,14 @@ struct SetupView: View {
             }
         default:
             primary("Continue") { go(by: 1) }
+        }
+    }
+
+    private var barHint: LocalizedStringKey {
+        if #available(macOS 27.3, *) {
+            "Want to see only this bar? macOS will ask you to let Mantle override system protections, since it takes over the volume and brightness keys."
+        } else {
+            "Want to see only this bar? macOS will ask you to turn on Mantle under Accessibility."
         }
     }
 
@@ -270,12 +355,28 @@ struct SetupView: View {
         HStack {
             if step != .hello { Button("Back") { go(by: -1) } }
             Spacer()
+            if notch.hasMusic {
+                Button { notch.isMuted.toggle() } label: {
+                    Image(systemName: notch.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .frame(width: 24)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .help(notch.isMuted ? "Unmute" : "Mute")
+                .accessibilityLabel(notch.isMuted ? "Unmute" : "Mute")
+            }
             if step != .finish { Button("Skip Setup", action: onFinish) }
         }
         .buttonStyle(QuietButtonStyle())
         .padding(32)
         .frame(maxHeight: .infinity, alignment: .bottom)
     }
+
+    private var currentLayers: Set<StageScore.Layer> {
+        step == .music && notch.isPlaying || step == .finish && hasOpened ? [.air, .motion, .pulse] : step.layers
+    }
+
+    /// Whether the light moves with the pulse of the song.
+    private var breathes: Bool { !reduceMotion && (step == .music ? notch.isPlaying : step.layers.contains(.pulse)) }
 
     private var stepAnimation: Animation { Motion.resolved(.smooth(duration: 0.6), reduceMotion: reduceMotion) }
 
@@ -310,13 +411,21 @@ private struct ModuleTiles: View {
 
     var body: some View {
         GlassEffectContainer(spacing: 14) {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(132), spacing: 14), count: 5), spacing: 14) {
-                ForEach(registry.modules.filter { !$0.isOptIn }, id: \.id) { module in
-                    tile(module, isOn: registry[isEnabled: module.id])
+            // Not a grid, which would leave a shorter last row on one side.
+            VStack(spacing: 14) {
+                ForEach(rows, id: \.first?.id) { row in
+                    HStack(spacing: 14) {
+                        ForEach(row, id: \.id) { tile($0, isOn: registry[isEnabled: $0.id]) }
+                    }
                 }
             }
         }
         .fixedSize()
+    }
+
+    private var rows: [[any NotchModule]] {
+        let modules = registry.modules.filter { !$0.isOptIn }
+        return stride(from: 0, to: modules.count, by: 5).map { Array(modules[$0..<min($0 + 5, modules.count)]) }
     }
 
     private func tile(_ module: any NotchModule, isOn: Bool) -> some View {

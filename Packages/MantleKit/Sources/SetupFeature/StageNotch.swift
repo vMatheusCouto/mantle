@@ -18,8 +18,20 @@ final class StageNotch {
     private let timer = TimerModule()
     private let calendar = CalendarModule()
     private let levels: LevelsModule
+    /// Everything on the stage moves to it.
+    let score: StageScore
+    let hasMusic: Bool
+    var isMuted = false { didSet { score.isMuted = isMuted } }
+    /// Set while someone is in System Settings for the setup.
+    var errand: Errand?
+    /// Whether the song has brought its light to the stage.
+    private(set) var isPlaying = false
+    private static let cover = Bundle.module.url(forResource: "cover", withExtension: "jpg").flatMap { try? Data(contentsOf: $0) }
 
-    init(geometry: NotchGeometry) {
+    /// - Parameter playsMusic: Whether the song is heard, not only shown.
+    init(geometry: NotchGeometry, playsMusic: Bool = false) {
+        hasMusic = playsMusic
+        score = StageScore(isHeard: playsMusic)
         // Its own settings, emptied each time, so performing saves nothing.
         let name = "setup-preview"
         let defaults = UserDefaults(suiteName: name) ?? .standard
@@ -37,50 +49,56 @@ final class StageNotch {
 
     /// Plays the scene of a step until it is cancelled.
     func perform(_ step: SetupStep, reduceMotion: Bool) async {
-        rest(keepsOpen: step == .look)
+        rest(for: step)
         do {
             switch step {
             case .hello, .choose, .login:
                 break
             case .music:
+                // The song answers the button, and brings the first color.
+                showSong()
+                isPlaying = true
+                score.play([.air, .motion, .pulse])
                 model.setHasActivity(true)
-                try await pause(1.2)
+                try await score.next(2, after: 1.5)
                 model.open()
             case .moments:
-                try await pause(0.7)
+                try await score.next(after: 0.4)
                 while true {
                     timer.begin(minutes: 5)
                     timer.finish()
                     model.setHasAlert(true)
-                    try await pause(reduceMotion ? 3600 : 4)
+                    try await score.next(after: reduceMotion ? 3600 : 4.2)
                     model.setHasAlert(false)
-                    try await pause(1.5)
+                    try await score.next(after: 1.2)
                     timer.reset()
                 }
             case .look:
                 model.setHasActivity(true)
                 model.open()
             case .calendar:
-                try await pause(0.7)
+                try await score.next(after: 0.4)
                 while true {
                     calendar.demonstrate()
                     model.setHasAlert(true)
-                    try await pause(reduceMotion ? 3600 : 5)
+                    try await score.next(after: reduceMotion ? 3600 : 4.2)
                     model.setHasAlert(false)
-                    try await pause(1.5)
+                    try await score.next(after: 1.2)
                 }
             case .levels:
-                try await pause(0.6)
-                var value = 0.35, isRising = true
+                var value = 0.5, isRising = true
+                try await score.next(after: 0.4)
                 levels.demonstrate(value)
                 model.setHasActivity(true)
                 while true {
-                    try await pause(reduceMotion ? 1 : 0.45)
+                    try await score.next()
                     if !reduceMotion {
-                        value += isRising ? 0.0625 : -0.0625
-                        if value > 0.85 || value < 0.3 { isRising.toggle() }
+                        value += isRising ? 0.125 : -0.125
+                        if value > 0.9 || value < 0.3 { isRising.toggle() }
                     }
                     levels.demonstrate(value)
+                    // The bar means what it says.
+                    score.level = Float(value)
                 }
             case .finish:
                 settings.opensOnHover = true
@@ -91,11 +109,17 @@ final class StageNotch {
         }
     }
 
-    private func rest(keepsOpen: Bool) {
+    private func rest(for step: SetupStep) {
         settings.opensOnHover = false
+        // Glass would bend the glow behind it into colors of its own.
+        if step != .look { settings.progressiveBlur = false }
+        score.level = 1
+        score.play(step.layers)
+        isPlaying = step != .hello && step != .music
+        if isPlaying { showSong() }
         registry.select("media")
         model.setHasAlert(false)
-        if !keepsOpen {
+        if step != .look {
             model.close()
             model.setHasActivity(false)
         }
@@ -103,7 +127,13 @@ final class StageNotch {
         levels.stop()
     }
 
-    private func pause(_ seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds)) }
+    /// The song that plays, at the place it is at.
+    private func showSong() {
+        media.demonstrate(
+            title: String(localized: "Blue Hour"), artist: "Mantle", cover: Self.cover,
+            elapsed: max(score.time, 0).truncatingRemainder(dividingBy: 192), duration: 192
+        )
+    }
 
     /// - Parameter point: From the top center of the notch.
     func pointerMoved(to point: CGPoint?) {

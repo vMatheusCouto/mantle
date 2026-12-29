@@ -24,7 +24,7 @@ struct StageLight: View {
             }
             .frame(width: size.width, height: size.height, alignment: .top)
             // Grows out of the notch.
-            .scaleEffect(x: isLit || reduceMotion ? 1 : 0.25, y: isLit || reduceMotion ? 1 : 0.08, anchor: .top)
+            .scaleEffect(x: isLit || reduceMotion ? 1 : 0.2, y: isLit || reduceMotion ? 1 : 0.05, anchor: .top)
             .opacity(isLit ? 1 : 0)
         }
         // Dark gradients would otherwise show as steps.

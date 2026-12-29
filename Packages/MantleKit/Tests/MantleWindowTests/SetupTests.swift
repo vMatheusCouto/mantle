@@ -2,9 +2,12 @@ import AppKit
 import MantleCore
 import SwiftUI
 import Testing
+@testable import ActivityFeature
 @testable import CalendarFeature
 @testable import ClipboardFeature
+@testable import LiveFeature
 @testable import MantleWindow
+@testable import MediaFeature
 @testable import SetupFeature
 @testable import ShelfFeature
 @testable import StatusFeature
@@ -27,7 +30,10 @@ struct SetupTests {
         let settings = MantleSettings(defaults: defaults)
         let calendar = CalendarModule(settings: settings), levels = LevelsModule(settings: settings)
         let registry = ModuleRegistry(
-            modules: [TimerModule(), calendar, ShelfModule(defaults: defaults), ClipboardModule(pasteboard: .withUniqueName()), StatusModule(), levels],
+            modules: [
+                MediaModule.sample(), TimerModule(), calendar, ActivityModule(), ShelfModule(defaults: defaults),
+                ClipboardModule(pasteboard: .withUniqueName()), StatusModule(), CallModule(), RecordingModule(), levels,
+            ],
             settings: settings
         )
         let view = SetupView(settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch(), step: step) {}
@@ -45,7 +51,7 @@ struct SetupTests {
         try await expectSpokenNames(in: content, panel: "\(step)")
     }
 
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil), arguments: SetupStep.allCases)
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil), arguments: ProcessInfo.processInfo.environment["MANTLE_STEP"].map { name in SetupStep.allCases.filter { "\($0)" == name } } ?? SetupStep.allCases)
     func playsWithoutDroppingFrames(_ step: SetupStep) async throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let settings = MantleSettings(defaults: defaults)
@@ -67,6 +73,70 @@ struct SetupTests {
         #expect(result.dropped == 0)
     }
 
+    /// As people see it: from one step to the next, with the Return key.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil))
+    func continuesWithoutDroppingFrames() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let settings = MantleSettings(defaults: defaults)
+        let calendar = CalendarModule(settings: settings), levels = LevelsModule(settings: settings)
+        let registry = ModuleRegistry(modules: [
+            MediaModule.sample(), TimerModule(), calendar, ActivityModule(), ShelfModule(defaults: defaults),
+            ClipboardModule(pasteboard: .withUniqueName()), StatusModule(), CallModule(), RecordingModule(), levels,
+        ], settings: settings)
+        let window = StageWindow(frame: Self.screen)
+        window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        let stage = notch()
+        window.contentView = NSHostingView(rootView: SetupView(
+            settings: settings, registry: registry, calendar: calendar, levels: levels, notch: stage
+        ) {})
+        window.orderFrontRegardless()
+        defer { window.close() }
+        try await Task.sleep(for: .seconds(6))
+        let recorder = try #require(FrameRecorder(screen: .main))
+        // Stops before the steps that ask macOS for something.
+        for step in [SetupStep.music, .moments, .choose, .look] {
+            recorder.begin("\(step)")
+            let key = try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36
+            ))
+            #expect(window.performKeyEquivalent(with: key))
+            if step == .music {
+                try await Task.sleep(for: .milliseconds(150))
+                #expect(stage.isPlaying && stage.model.presentation == .compact, "The song answers the button")
+            }
+            try await Task.sleep(for: .seconds(4))
+        }
+        let result = recorder.stop()
+        print("PERF setup path: \(result.frames) frames, dropped \(result.dropped) \(recorder.drops)")
+        #expect(settings.progressiveBlur == false)
+    }
+
+    @Test func aCardStaysWhileInSystemSettings() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let settings = MantleSettings(defaults: defaults)
+        let calendar = CalendarModule(settings: settings), levels = LevelsModule(settings: settings)
+        let registry = ModuleRegistry(modules: [calendar, levels], settings: settings)
+        let notch = notch()
+        notch.errand = .accessibility
+        let window = StageWindow(frame: Self.screen)
+        window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        let content = NSHostingView(rootView: SetupView(
+            settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch, step: .levels
+        ) {})
+        content.sizingOptions = []
+        window.contentView = content
+        window.arrange(isSmall: true)
+        window.orderFrontRegardless()
+        defer { window.close() }
+        #expect(window.frame.maxY == Self.screen.maxY && window.frame.midX == Self.screen.midX)
+        try await Task.sleep(for: .seconds(2.5))
+        try capture(window, named: "stage-errand")
+        try await expectSpokenNames(in: content, panel: "errand", atLeast: 1)
+        window.arrange(isSmall: false)
+        #expect(window.frame == Self.screen)
+    }
+
     @Test func thePointerOpensTheNotchOnlyAtTheEnd() async throws {
         let notch = notch()
         for (step, opens) in [(SetupStep.hello, false), (.finish, true)] {
@@ -83,7 +153,7 @@ struct SetupTests {
     @Test func theNotchRestsBetweenSteps() async throws {
         let notch = notch()
         let scene = Task { await notch.perform(.calendar, reduceMotion: false) }
-        try await Task.sleep(for: .seconds(1.5))
+        for _ in 0..<100 where notch.model.presentation != .peek { try await Task.sleep(for: .milliseconds(100)) }
         #expect(notch.model.presentation == .peek)
         scene.cancel()
         await notch.perform(.choose, reduceMotion: false)
