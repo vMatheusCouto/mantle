@@ -338,6 +338,23 @@
         }
       }
     },
+    "Back to Setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Setup"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltar à Configuração"
+          }
+        }
+      }
+    },
     "Battery": {
       "extractionState": "manual",
       "localizations": {
@@ -351,6 +368,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bateria"
+          }
+        }
+      }
+    },
+    "Blue Hour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue Hour"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora Azul"
           }
         }
       }
@@ -504,6 +538,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Limpar Histórico"
+          }
+        }
+      }
+    },
+    "Click +, then choose Mantle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click +, then choose Mantle"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique em + e escolha o Mantle"
           }
         }
       }
@@ -1001,6 +1052,23 @@
         }
       }
     },
+    "In System Settings, click +, choose Mantle and then Override System Protections.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In System Settings, click +, choose Mantle and then Override System Protections."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nos Ajustes do Sistema, clique em +, escolha o Mantle e depois Ignorar Proteções do Sistema."
+          }
+        }
+      }
+    },
     "Integrations": {
       "extractionState": "manual",
       "localizations": {
@@ -1031,6 +1099,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "As integrações serão opcionais e ficarão desativadas até você conectá-las."
+          }
+        }
+      }
+    },
+    "It is under Recently Requested. Then choose Override System Protections.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is under Recently Requested. Then choose Override System Protections."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está em Solicitações recentes. Depois escolha Ignorar Proteções do Sistema."
           }
         }
       }
@@ -1201,6 +1286,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Módulos"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar"
           }
         }
       }
@@ -2429,6 +2531,23 @@
         }
       }
     },
+    "Then the setup continues by itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then the setup continues by itself."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois a configuração continua sozinha."
+          }
+        }
+      }
+    },
     "Timer": {
       "extractionState": "manual",
       "localizations": {
@@ -2463,6 +2582,57 @@
         }
       }
     },
+    "Turn on Mantle under Accessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Mantle under Accessibility"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative o Mantle em Acessibilidade"
+          }
+        }
+      }
+    },
+    "Turn on Mantle under Calendars": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Mantle under Calendars"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative o Mantle em Calendários"
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmute"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativar Som"
+          }
+        }
+      }
+    },
     "Until the Player Closes": {
       "extractionState": "manual",
       "localizations": {
@@ -2493,6 +2663,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versão"
+          }
+        }
+      }
+    },
+    "Want to see only this bar? macOS will ask you to let Mantle override system protections, since it takes over the volume and brightness keys.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want to see only this bar? macOS will ask you to let Mantle override system protections, since it takes over the volume and brightness keys."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quer ver só esta barra? O macOS vai pedir que você deixe o Mantle ignorar as proteções do sistema, porque ele assume as teclas de volume e brilho."
           }
         }
       }
@@ -2765,23 +2952,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Concluir"
-          }
-        }
-      }
-    },
-    "From any app": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From any app"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De qualquer app"
           }
         }
       }
@@ -3530,23 +3700,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bem-vindo ao Mantle"
-          }
-        }
-      }
-    },
-    "Your Music": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your Music"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sua música"
           }
         }
       }

@@ -15,6 +15,8 @@ public final class CalendarModule: NotchModule {
 
     var access: Access = .notDetermined
     public var isAllowed: Bool { access == .granted }
+    /// Whether it was refused before, so only System Settings can change it.
+    public var needsSettings: Bool { access == .denied }
     private(set) var upcoming: CalendarEvent?
     private(set) var remaining: [CalendarEvent] = []
     private let announcement = Announcement<CalendarEvent>()

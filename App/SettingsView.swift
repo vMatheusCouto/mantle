@@ -192,7 +192,7 @@ private struct GeneralSettingsView: View {
                 }
                 .disabled(!registry[isEnabled: levels.id])
                 if levels.needsPermission {
-                    LabeledContent("Allow Mantle in Accessibility to finish.") {
+                    LabeledContent(permissionHint) {
                         Button("Open System Settings") { levels.openPermissionSettings() }
                     }
                 }
@@ -225,6 +225,14 @@ private struct GeneralSettingsView: View {
             levels.refreshPermission()
         }
         .task(id: levels.needsPermission) { await levels.waitForPermission() }
+    }
+
+    private var permissionHint: LocalizedStringKey {
+        if #available(macOS 27.3, *) {
+            "In System Settings, click +, choose Mantle and then Override System Protections."
+        } else {
+            "Allow Mantle in Accessibility to finish."
+        }
     }
 
     private func shortcutPicker(_ title: LocalizedStringKey, choices: [NotchShortcut], selection: Binding<String>) -> some View {
