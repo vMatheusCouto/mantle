@@ -97,12 +97,17 @@ struct DestinationRow: View {
     }
 
     private func segment(_ destination: FileDropModel.Destination, isSelected: Bool) -> some View {
-        HStack(spacing: 7) {
-            if let icon = destination.icon {
-                Image(decorative: icon, scale: 2).resizable().interpolation(.high)
-                    .frame(width: FileDropModel.Destination.iconSide, height: FileDropModel.Destination.iconSide)
+        VStack(spacing: 1) {
+            Group {
+                if let icon = destination.icon {
+                    Image(decorative: icon, scale: 2).resizable().interpolation(.high)
+                } else if let symbol = destination.symbol {
+                    Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
+                }
             }
-            Text(verbatim: destination.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+            .frame(width: FileDropModel.Destination.iconSide, height: FileDropModel.Destination.iconSide)
+            Text(verbatim: destination.title).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.horizontal, 4)
         }
         .opacity(isSelected ? 1 : 0.85)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -6,7 +6,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-public final class MediaModule: NotchModule {
+public final class MediaModule: NotchModule, SwipeNavigable {
     public let id = "media"
     public let title: LocalizedStringResource = "Now Playing"
     public let symbolName = "music.note"
@@ -44,13 +44,19 @@ public final class MediaModule: NotchModule {
     }
 
     private let settings: MantleSettings?
+    /// The direction of a swipe that just changed the song.
+    private let skip = Announcement<Bool>()
+    /// The song in the open panel on its way out or in.
+    let turn = SongTurn()
     /// Recent covers, as players may drop theirs while a track goes on.
     @ObservationIgnored private var covers: [(track: MediaState.Track, artwork: CGImage, tint: Color)] = []
     private static let maximumCovers = 12
     private static let seekTimeout: Duration = .seconds(2)
     @ObservationIgnored private var seeking: Task<Void, Never>?
+    @ObservationIgnored private var flipping: Task<Void, Never>?
     /// Passes commands to the current player.
     @ObservationIgnored lazy var deliver: (MediaCommand, Int32) -> Void = { [weak self] in self?.helper?.send($0, to: $1) }
+    @ObservationIgnored var locate: (String, Int32) async -> (position: TimeInterval, date: Date)? = { await PlayerControl.position(of: $0, pid: $1) }
     @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private var decoding: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private let location: NowPlayingHelperLocation
@@ -68,7 +74,7 @@ public final class MediaModule: NotchModule {
         return focused.state.isPlaying ? .normal : focused.isRecent ? .background : nil
     }
     public var compactLeading: some View { ArtworkView(artwork: artwork, icon: focused?.icon, size: 22) }
-    public var compactTrailing: some View { PlayingIndicator(isPlaying: state?.isPlaying ?? false, tint: tint) }
+    public var compactTrailing: some View { SkipIndicator(isPlaying: state?.isPlaying ?? false, tint: tint, forward: skip.value) }
     public var expanded: some View { MediaPanel(module: self) }
     public var hasSideControls: Bool { !choices.isEmpty }
     public var sideControls: some View { PlayerPicker(module: self) }
@@ -110,7 +116,7 @@ public final class MediaModule: NotchModule {
         var new: [String: MediaPlayer] = [:]
         var order: [String] = []
         for message in update.players {
-            guard let state = MediaState(message, now: now) else { continue }
+            guard var state = MediaState(message, now: now) else { continue }
             let id = message.id ?? "current"
             let isCurrent = message.isCurrent ?? true
             var player = old[id] ?? MediaPlayer(state, id: id, bundle: message.bundle, isCurrent: isCurrent)
@@ -132,14 +138,35 @@ public final class MediaModule: NotchModule {
                 // A player that starts takes over from one that is paused.
                 if old[id]?.state.isPlaying != true, id != chosenID, !isPlaying(chosenID, in: update) { chosenID = nil }
             }
-            player.reported = state
             let shown = player.state.position(at: now)
-            if player.isSeeking, player.state.track == state.track, abs(state.position(at: now) - shown) > 2 {
+            let isSameTrack = player.state.track == state.track
+            if !isSameTrack { player.touchedAt = nil }
+            // Measured before the last click or jump, or paused with the position from when it last played.
+            let isOutdated = isSameTrack && (player.touchedAt.map { state.measuredAt < $0 } ?? false
+                || !state.isPlaying && state.elapsed == player.playedFrom)
+            if state.isPlaying { player.playedFrom = state.elapsed }
+            let raw = state
+            if isOutdated { state = state.moved(to: shown, at: now) }
+            // Still needed as it came, in case the player refuses to jump.
+            player.reported = player.isSeeking ? raw : state
+            if isOutdated {
+                player.state = state
+            } else if player.isSeeking, isSameTrack, abs(state.position(at: now) - shown) > 2 {
                 // Reported before the jump, so showing it would pull the bar back.
                 player.state = state.moved(to: shown, at: now)
             } else {
                 player.state = state
                 player.isSeeking = player.resumesAt != nil && player.isSeeking
+            }
+            if let awaited = player.awaited {
+                if isSameTrack {
+                    // May be from before the click, so neither the button nor the time follow it yet.
+                    player.state = state.moved(to: shown, at: now)
+                    player.state.isPlaying = awaited
+                    player.pausedAt = awaited ? nil : old[id]?.pausedAt ?? now
+                } else {
+                    player.awaited = nil
+                }
             }
             if state.isPlaying, let position = player.resumesAt {
                 player.resumesAt = nil
@@ -222,6 +249,7 @@ public final class MediaModule: NotchModule {
         let pid = focused.state.pid ?? 0
         guard canControl else { return }
         if case .seek(let position) = command { hold(position, for: focused.id) }
+        if case .toggle = command { flip(focused.id) }
         if focused.isCurrent {
             if case .seek(let position) = command, focused.reported.hasEnded {
                 if let index = players.firstIndex(where: { $0.id == focused.id }) { players[index].resumesAt = position }
@@ -230,7 +258,46 @@ public final class MediaModule: NotchModule {
             return deliver(command, pid)
         }
         guard pid > 0, let bundle = focused.bundle else { return }
-        Task { if await !PlayerControl.send(command, to: bundle, pid: pid) { refusedBundles.insert(bundle) } }
+        Task { if await !PlayerControl.send(command, to: bundle, pid: pid) {
+            refusedBundles.insert(bundle)
+            settle(focused.id)
+        } }
+    }
+
+    /// Shows the answer to a click at once. The player reports it only later.
+    private func flip(_ id: String, now: Date = .now) {
+        guard let index = players.firstIndex(where: { $0.id == id }) else { return }
+        let isPlaying = !players[index].state.isPlaying
+        players[index].state = players[index].state.moved(to: players[index].state.position(at: now), at: now)
+        players[index].state.isPlaying = isPlaying
+        players[index].awaited = isPlaying
+        players[index].touchedAt = now
+        players[index].pausedAt = isPlaying ? nil : now
+        expire(now: now)
+        flipping?.cancel()
+        flipping = Task { [weak self] in
+            // Late reports from before the click may still come in after the first right one.
+            try? await Task.sleep(for: .seconds(0.8))
+            for _ in 0..<8 {
+                guard !Task.isCancelled else { return }
+                guard let player = self?.players.first(where: { $0.id == id }), let awaited = player.awaited,
+                      player.reported.isPlaying != awaited else { break }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            guard !Task.isCancelled else { return }
+            self?.settle(id)
+            await self?.verify(id)
+        }
+    }
+
+    /// From here on only what the player reports counts.
+    private func settle(_ id: String, now: Date = .now) {
+        guard let index = players.firstIndex(where: { $0.id == id }), let awaited = players[index].awaited else { return }
+        players[index].awaited = nil
+        if !players[index].isSeeking { players[index].state = players[index].reported }
+        guard players[index].reported.isPlaying != awaited else { return }
+        players[index].pausedAt = awaited ? now : nil
+        expire(now: now)
     }
 
     /// Shows the new position at once, and gives the player time to follow.
@@ -238,12 +305,29 @@ public final class MediaModule: NotchModule {
         guard let index = players.firstIndex(where: { $0.id == id }) else { return }
         players[index].state = players[index].state.moved(to: position, at: now)
         players[index].isSeeking = true
+        players[index].touchedAt = now
         seeking?.cancel()
         seeking = Task { [weak self] in
             try? await Task.sleep(for: Self.seekTimeout)
             guard !Task.isCancelled else { return }
+            await self?.verify(id)
+            guard !Task.isCancelled else { return }
             self?.releaseSeek()
         }
+    }
+
+    /// Asks the player itself where it is, as its reports may leave out a jump.
+    private func verify(_ id: String) async {
+        guard let player = players.first(where: { $0.id == id }), let bundle = player.bundle, let pid = player.state.pid,
+              let found = await locate(bundle, pid), !Task.isCancelled,
+              let index = players.firstIndex(where: { $0.id == id }), players[index].awaited == nil,
+              players[index].state.track == player.state.track, players[index].touchedAt == player.touchedAt else { return }
+        players[index].isSeeking = players[index].resumesAt != nil
+        guard abs(players[index].state.position(at: found.date) - found.position) > 0.5
+            || abs(players[index].reported.position(at: found.date) - found.position) > 0.5 else { return }
+        players[index].state = players[index].state.moved(to: found.position, at: found.date)
+        players[index].reported = players[index].state
+        players[index].touchedAt = found.date
     }
 
     /// Falls back to what players report, in case one refused to jump.
@@ -253,6 +337,24 @@ public final class MediaModule: NotchModule {
             players[index].resumesAt = nil
             players[index].state = players[index].reported
         }
+    }
+
+    public func swipe(forward: Bool) -> Bool {
+        guard canControl else { return false }
+        send(forward ? .next : .previous)
+        skip.show(forward, for: .milliseconds(700))
+        return true
+    }
+
+    public func drag(to offset: CGFloat) -> Bool { canControl && turn.move(to: offset) }
+
+    public func endDrag(velocity: CGFloat) -> Bool {
+        guard canControl, let track = state?.track else { return false }
+        let wasFar = turn.isFar
+        guard let forward = turn.release(velocity: velocity) else { return false }
+        send(forward ? .next : .previous)
+        turn.turn(forward: forward) { [weak self] in self?.state?.track != track }
+        return !wasFar
     }
 
     func openPlayer() {
@@ -301,7 +403,7 @@ public final class MediaModule: NotchModule {
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: 240,
+            kCGImageSourceThumbnailMaxPixelSize: 800,
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }

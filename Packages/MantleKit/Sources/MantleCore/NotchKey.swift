@@ -1,6 +1,7 @@
 /// Keys a module can answer while the notch is open from the keyboard.
 public enum NotchKey: Sendable, Equatable {
     case up, down, left, right, confirm, delete
+    case text(String)
 }
 
 /// A module that can be used without the pointer.

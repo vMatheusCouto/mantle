@@ -146,6 +146,7 @@ public final class ClipboardModule: NotchModule, KeyboardNavigable {
             return true
         case .delete:
             if let index { remove(items[index]) }
+        case .text: break
         }
         return false
     }
