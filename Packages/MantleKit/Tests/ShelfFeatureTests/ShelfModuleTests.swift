@@ -20,6 +20,24 @@ struct ShelfModuleTests {
         #expect(module.compactPriority == nil)
     }
 
+    @Test func putsTheNewestFirst() throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = ["a", "b", "c", "d"].map { folder.appending(path: $0) }
+        for file in files { try Data().write(to: file) }
+        let shelf = ShelfModule(defaults: defaults)
+        shelf.add([files[0]])
+        shelf.add([files[1]])
+        shelf.add([files[2], files[3]])
+        #expect(shelf.items.map(\.url.lastPathComponent) == ["c", "d", "b", "a"])
+        // The order stays after a restart.
+        let restarted = ShelfModule(defaults: defaults)
+        restarted.start()
+        #expect(restarted.items.map(\.url.lastPathComponent) == ["c", "d", "b", "a"])
+    }
+
     @Test func keepsFilesThatCannotBeFoundRightNow() throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let unreachable = Data("unreachable".utf8)

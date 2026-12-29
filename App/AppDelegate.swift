@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = MantleSettings()
     private let shelf = ShelfModule()
     private let clipboard = ClipboardModule()
-    private let timer = TimerModule()
+    private lazy var timer = TimerModule(settings: settings)
     let activities = ActivityModule()
     private(set) lazy var calendar = CalendarModule(settings: settings)
     private(set) lazy var levels = LevelsModule(settings: settings)
@@ -61,6 +61,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Updater.shared.start()
         levels.canShow = { [weak self] in self?.coordinator.hasClosedNotch ?? false }
+        timer.onTyping = { [weak self] isTyping in
+            guard let self else { return }
+            if isTyping { coordinator.takeKeyboard(for: timer, in: registry) } else { coordinator.releaseKeyboard() }
+        }
         registry.start()
         coordinator.start()
         observeShortcuts()

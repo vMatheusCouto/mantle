@@ -4,18 +4,26 @@ import SwiftUI
 
 struct ShelfPanel: View {
     let module: ShelfModule
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if module.items.isEmpty {
             PanelMessage("Drop Files Here", symbol: "tray.and.arrow.down.fill", detail: "Drag them out again when you need them.")
         } else {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 8) {
-                    ForEach(module.items) { ShelfTile(module: module, item: $0) }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 8) {
+                        ForEach(module.items) { ShelfTile(module: module, item: $0) }
+                    }
+                }
+                .scrollIndicators(.never)
+                .scrollClipDisabled()
+                .onChange(of: module.items.map(\.id)) { old, new in
+                    // The list holds on to what was in view, which leaves new files out of sight.
+                    guard new.count > old.count, let first = new.first, first != old.first else { return }
+                    withAnimation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion)) { proxy.scrollTo(first, anchor: .leading) }
                 }
             }
-            .scrollIndicators(.never)
-            .scrollClipDisabled()
             .frame(height: PanelStyle.tileSize)
             .onDisappear { module.selection.clear() }
             .panelHeader { count } trailing: { buttons }
@@ -96,6 +104,10 @@ private struct ShelfTile: View {
         Button("Open") { open() }
         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(targets.map(\.url)) }
         ShareLink(items: targets.map(\.url))
+        Divider()
+        ForEach(FileAction.available(for: targets.map(\.url)) + [.copyPath], id: \.self) { action in
+            Button(action.title) { module.perform(action, on: targets.map(\.url)) }
+        }
         Divider()
         Button("Remove from File Dock") { module.remove(targets) }
     }
