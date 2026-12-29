@@ -57,7 +57,7 @@ struct StageLight: View {
 
     /// Follows the shape of the notch as it grows.
     private var rim: some View {
-        let size = model.bodySize
+        let size = model.bodySize, isClosing = model.presentation == .idle || model.presentation == .compact
         return ZStack {
             ForEach([(blur: 36.0, spread: 24.0, opacity: 0.45), (blur: 6.0, spread: 3.0, opacity: 0.6)], id: \.blur) { layer in
                 UnevenRoundedRectangle(bottomLeadingRadius: 30, bottomTrailingRadius: 30, style: .continuous)
@@ -68,7 +68,7 @@ struct StageLight: View {
             }
         }
         .frame(height: size.height, alignment: .top)
-        .animation(Motion.resolved(Motion.expandHeight, reduceMotion: reduceMotion), value: size)
+        .animation(Motion.resolved(isClosing ? Motion.collapse : Motion.expandHeight, reduceMotion: reduceMotion), value: size)
         .blendMode(.plusLighter)
     }
 

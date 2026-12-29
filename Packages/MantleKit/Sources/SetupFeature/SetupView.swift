@@ -26,10 +26,10 @@ enum SetupStep: Int, CaseIterable {
         switch self {
         case .hello: "Music, timers, calls and files, right where you’re looking."
         case .music: "See what’s playing, and control it from any app."
-        case .moments: "A timer ends, and the notch opens for a moment. Then it gets out of the way."
+        case .moments: "The notch opens when a timer ends, then gets out of the way."
         case .choose: "Choose what the notch shows. You can change this anytime."
         case .look: "That’s your own desktop behind it."
-        case .calendar: "See your next event and join with one click. Your events never leave this Mac."
+        case .calendar: "See your next event and join with one click."
         case .levels: "A small bar in the notch as you change them."
         case .login: "Have the notch ready every time you start your Mac."
         case .finish: "Move the pointer up to the notch."
@@ -89,6 +89,10 @@ struct SetupView: View {
     @State private var isReady = false
     @State private var hasOpened = false
     @State private var loginItem = LoginItem()
+    /// Volume and brightness are in, so it is about the bar of macOS.
+    @State private var asksAboutBar = false
+    /// Steps with an answer, which can always be changed.
+    @State private var answered: Set<SetupStep> = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
@@ -278,37 +282,46 @@ struct SetupView: View {
 
     @ViewBuilder private var buttons: some View {
         switch step {
-        case .calendar where registry[isEnabled: calendar.id] && !calendar.isAllowed:
-            offer("Connect Calendar") {
+        case .music:
+            offer("Show My Music", isOn: registry[isEnabled: "media"]) {
+                registry[isEnabled: "media"] = true
+                go(by: 1)
+            } decline: { registry[isEnabled: "media"] = false }
+        case .moments:
+            offer("Open for Timers", isOn: registry.showsAlerts("timer")) {
+                registry.setShowsAlerts(true, id: "timer")
+                go(by: 1)
+            } decline: { registry.setShowsAlerts(false, id: "timer") }
+        case .calendar:
+            let isOn = registry[isEnabled: calendar.id] && calendar.isAllowed
+            offer("Connect Calendar", isOn: isOn) {
+                registry[isEnabled: calendar.id] = true
+                if calendar.isAllowed { return go(by: 1) }
                 if calendar.needsSettings { onErrand(.calendar) } else { onAsk(true) }
                 calendar.requestAccess()
-            }
-        case .levels where !registry[isEnabled: levels.id]:
-            offer("Turn On") { withAnimation(stepAnimation) { registry[isEnabled: levels.id] = true } }
-        case .levels where !settings.replacesSystemLevels || levels.needsPermission:
+            } decline: { if isOn { registry[isEnabled: calendar.id] = false } }
+        case .levels where !asksAboutBar:
+            offer("Show Volume and Brightness", isOn: registry[isEnabled: levels.id]) {
+                registry[isEnabled: levels.id] = true
+                withAnimation(stepAnimation) { asksAboutBar = true }
+            } decline: { registry[isEnabled: levels.id] = false }
+        case .levels:
             // One more, only for those who want the first.
             VStack(spacing: 18) {
-                Text(barHint)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 560)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
-                offer("Hide the macOS Bar") {
+                hint("macOS will ask for your permission.")
+                offer("Hide the macOS Bar", isOn: settings.replacesSystemLevels && !levels.needsPermission) {
                     settings.replacesSystemLevels = true
                     levels.refreshPermission()
-                    if levels.needsPermission {
-                        onErrand(.accessibility)
-                        levels.openPermissionSettings()
-                    }
-                } decline: {
-                    settings.replacesSystemLevels = false
-                }
+                    guard levels.needsPermission else { return go(by: 1) }
+                    onErrand(.accessibility)
+                    levels.openPermissionSettings()
+                } decline: { settings.replacesSystemLevels = false }
             }
-        case .login where !loginItem.isOn:
-            offer("Open at Login") {
-                loginItem.isOn = true
+        case .login:
+            offer("Open at Login", isOn: loginItem.isOn) {
+                if !loginItem.isOn { loginItem.isOn = true }
                 if loginItem.isOn { go(by: 1) }
-            }
+            } decline: { if loginItem.isOn { loginItem.isOn = false } }
         case .finish:
             if hasOpened {
                 primary("Start Using Mantle", action: onFinish)
@@ -318,14 +331,6 @@ struct SetupView: View {
             }
         default:
             primary("Continue") { go(by: 1) }
-        }
-    }
-
-    private var barHint: LocalizedStringKey {
-        if #available(macOS 27.3, *) {
-            "Want to see only this bar? macOS will ask you to let Mantle override system protections, since it takes over the volume and brightness keys."
-        } else {
-            "Want to see only this bar? macOS will ask you to turn on Mantle under Accessibility."
         }
     }
 
@@ -340,10 +345,24 @@ struct SetupView: View {
         .keyboardShortcut(.defaultAction)
     }
 
-    private func offer(_ title: LocalizedStringKey, accept: @escaping () -> Void, decline: @escaping () -> Void = {}) -> some View {
+    private func hint(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 640)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The choice of a step: what it is about, or not.
+    private func offer(_ title: LocalizedStringKey, isOn: Bool, accept: @escaping () -> Void, decline: @escaping () -> Void) -> some View {
         VStack(spacing: 18) {
-            primary(title, action: accept)
-            Button("Not Now") {
+            primary(title) {
+                answered.insert(step)
+                accept()
+            }
+            // Says what it does to something already in use.
+            Button(isOn && settings.hasFinishedSetup ? "Turn Off" : "Not Now") {
+                answered.insert(step)
                 decline()
                 go(by: 1)
             }
@@ -383,9 +402,10 @@ struct SetupView: View {
     private func go(by offset: Int) {
         var next = step.rawValue + offset
         // Nothing to ask about a calendar that was turned off.
-        if SetupStep(rawValue: next) == .calendar, !registry[isEnabled: calendar.id] { next += offset }
+        if SetupStep(rawValue: next) == .calendar, !answered.contains(.calendar), !registry[isEnabled: calendar.id] { next += offset }
         guard let next = SetupStep(rawValue: next) else { return }
         hasOpened = false
+        asksAboutBar = false
         withAnimation(stepAnimation) { step = next }
     }
 
