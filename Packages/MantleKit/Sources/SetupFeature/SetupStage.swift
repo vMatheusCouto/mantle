@@ -2,6 +2,7 @@ import AppKit
 import CalendarFeature
 import MantleCore
 import MantleWindow
+import MediaFeature
 import StatusFeature
 import SwiftUI
 
@@ -17,7 +18,7 @@ public final class SetupStage {
 
     /// - Parameter onFinish: Called as the stage starts to clear.
     public func show(
-        settings: MantleSettings, registry: ModuleRegistry, calendar: CalendarModule, levels: LevelsModule,
+        settings: MantleSettings, registry: ModuleRegistry, calendar: CalendarModule, levels: LevelsModule, lockScreen: LockScreen?,
         onFinish: @escaping () -> Void
     ) {
         if let window { return window.makeKeyAndOrderFront(nil) }
@@ -36,7 +37,7 @@ public final class SetupStage {
         }
         window.onClose = finish
         let content = NSHostingView(rootView: SetupView(
-            settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch,
+            settings: settings, registry: registry, calendar: calendar, levels: levels, lockScreen: lockScreen, notch: notch,
             onAsk: { [weak window] in window?.isAside = $0 },
             onErrand: { [weak self] in self?.leave(for: $0, notch: notch) }, onFinish: finish
         ))

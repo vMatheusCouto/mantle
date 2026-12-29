@@ -36,7 +36,7 @@ struct SetupTests {
             ],
             settings: settings
         )
-        let view = SetupView(settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch(), step: step) {}
+        let view = SetupView(settings: settings, registry: registry, calendar: calendar, levels: levels, lockScreen: .sample(media: .sample(), lyrics: ""), notch: notch(), step: step) {}
         let window = StageWindow(frame: Self.screen)
         window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         let content = NSHostingView(rootView: view)
@@ -147,6 +147,30 @@ struct SetupTests {
         _ = button.perform(press)
         try await Task.sleep(for: .milliseconds(300))
         #expect(isOn == accepts)
+    }
+
+    @Test(arguments: [true, false])
+    func theLockScreenTurnsOnInTheSetup(accepts: Bool) async throws {
+        let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
+        let settings = MantleSettings(defaults: defaults), lockScreen = LockScreen.sample(media: .sample(), lyrics: "")
+        defer { lockScreen.isOn = false }
+        let calendar = CalendarModule(settings: settings), levels = LevelsModule(settings: settings)
+        let registry = ModuleRegistry(modules: [MediaModule.sample(), calendar, levels], settings: settings)
+        let window = StageWindow(frame: Self.screen)
+        window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        let content = NSHostingView(rootView: SetupView(
+            settings: settings, registry: registry, calendar: calendar, levels: levels, lockScreen: lockScreen, notch: notch(), step: .lock
+        ) {})
+        content.sizingOptions = []
+        window.contentView = content
+        window.orderFrontRegardless()
+        defer { window.close() }
+        try await Task.sleep(for: .seconds(3))
+        let title = accepts ? "Show on the Lock Screen" : "Not Now"
+        let button = try #require(spokenElements(in: content).first { $0.role == "AXButton" && $0.name == title }?.element)
+        _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(lockScreen.isOn == accepts)
     }
 
     @Test func aCardStaysWhileInSystemSettings() async throws {

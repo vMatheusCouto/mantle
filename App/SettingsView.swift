@@ -1,5 +1,6 @@
 import ActivityFeature
 import MantleCore
+import MediaFeature
 import StatusFeature
 import SwiftUI
 
@@ -8,13 +9,14 @@ struct SettingsView: View {
     let registry: ModuleRegistry
     let activities: ActivityModule
     let levels: LevelsModule
+    let lockScreen: LockScreen?
     let access: ActivityAccess
     let runSetup: () -> Void
 
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
-                GeneralSettingsView(settings: settings, registry: registry, levels: levels, runSetup: runSetup)
+                GeneralSettingsView(settings: settings, registry: registry, levels: levels, lockScreen: lockScreen, runSetup: runSetup)
             }
             Tab("Appearance", systemImage: "paintbrush") {
                 AppearanceSettingsView(settings: settings)
@@ -157,6 +159,7 @@ private struct GeneralSettingsView: View {
     @Bindable var settings: MantleSettings
     @Bindable var registry: ModuleRegistry
     let levels: LevelsModule
+    let lockScreen: LockScreen?
     let runSetup: () -> Void
     @State private var loginItem = LoginItem()
 
@@ -186,6 +189,15 @@ private struct GeneralSettingsView: View {
             Section("Media") {
                 Picker("Keep paused media for", selection: $settings.mediaStay) {
                     ForEach(MediaStay.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            if let lockScreen, LockScreen.isAvailable {
+                Section("Lock Screen") {
+                    Toggle(isOn: Bindable(lockScreen).isOn) {
+                        Text("Show music and lyrics")
+                        Text("Works with Apple Music and Spotify. Lyrics are looked up on lrclib.net.")
+                    }
+                    .disabled(!registry[isEnabled: "media"])
                 }
             }
             Section("Calendar") {

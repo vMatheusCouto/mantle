@@ -2,11 +2,12 @@ import CalendarFeature
 import MantleCore
 import MantleDesign
 import MantleWindow
+import MediaFeature
 import StatusFeature
 import SwiftUI
 
 enum SetupStep: Int, CaseIterable {
-    case hello, music, moments, choose, look, calendar, levels, login, finish
+    case hello, music, moments, choose, look, calendar, levels, lock, login, finish
 
     var title: LocalizedStringKey {
         switch self {
@@ -17,6 +18,7 @@ enum SetupStep: Int, CaseIterable {
         case .look: "Pick your look."
         case .calendar: "Never miss what’s next."
         case .levels: "Volume and brightness, too."
+        case .lock: "Even when it’s locked."
         case .login: "Always there."
         case .finish: "Now you try."
         }
@@ -31,6 +33,7 @@ enum SetupStep: Int, CaseIterable {
         case .look: "That’s your own desktop behind it."
         case .calendar: "See your next event and join with one click."
         case .levels: "A small bar in the notch as you change them."
+        case .lock: "Your music and its lyrics, on the lock screen."
         case .login: "Have the notch ready every time you start your Mac."
         case .finish: "Move the pointer up to the notch."
         }
@@ -45,7 +48,7 @@ enum SetupStep: Int, CaseIterable {
         // Music holds its breath until the notch has the song.
         case .hello, .music, .look, .finish: [.air]
         case .moments, .calendar, .login: [.air, .motion]
-        case .choose, .levels: [.air, .motion, .pulse]
+        case .choose, .levels, .lock: [.air, .motion, .pulse]
         }
     }
 
@@ -57,7 +60,7 @@ enum SetupStep: Int, CaseIterable {
         // Only white light, until there is something to show.
         case .hello: Self.white
         // Of the cover.
-        case .music: [tone(0.36, 0.52, 0.72), tone(0.27, 0.43, 0.66), tone(0.44, 0.52, 0.68)]
+        case .music, .lock: [tone(0.36, 0.52, 0.72), tone(0.27, 0.43, 0.66), tone(0.44, 0.52, 0.68)]
         case .moments: [tone(0.80, 0.50, 0.26), tone(0.66, 0.36, 0.26), tone(0.76, 0.52, 0.32)]
         case .choose, .look: [tone(0.30, 0.52, 0.70), tone(0.26, 0.54, 0.60), tone(0.36, 0.42, 0.68)]
         case .calendar: [tone(0.74, 0.36, 0.38), tone(0.62, 0.32, 0.46), tone(0.72, 0.44, 0.36)]
@@ -76,6 +79,8 @@ struct SetupView: View {
     let registry: ModuleRegistry
     let calendar: CalendarModule
     let levels: LevelsModule
+    /// Its step is left out without one.
+    let lockScreen: LockScreen?
     let notch: StageNotch
     /// Whether macOS is asking for something, so its window needs the room.
     let onAsk: (Bool) -> Void
@@ -96,7 +101,7 @@ struct SetupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
-        settings: MantleSettings, registry: ModuleRegistry, calendar: CalendarModule, levels: LevelsModule,
+        settings: MantleSettings, registry: ModuleRegistry, calendar: CalendarModule, levels: LevelsModule, lockScreen: LockScreen? = nil,
         notch: StageNotch, step: SetupStep = .hello,
         onAsk: @escaping (Bool) -> Void = { _ in }, onErrand: @escaping (Errand?) -> Void = { _ in }, onFinish: @escaping () -> Void
     ) {
@@ -104,6 +109,7 @@ struct SetupView: View {
         self.registry = registry
         self.calendar = calendar
         self.levels = levels
+        self.lockScreen = lockScreen
         self.notch = notch
         self.onAsk = onAsk
         self.onErrand = onErrand
@@ -223,6 +229,13 @@ struct SetupView: View {
         let isDone = step == .finish && hasOpened
         return VStack(spacing: 0) {
             if isTall { Spacer(minLength: 24) }
+            if step == .lock {
+                LockScreenPreview(lock: notch.lockScreen)
+                    .frame(minHeight: 120, maxHeight: height * 0.42)
+                    .padding(.top, 28)
+                    .padding(.bottom, 30)
+                    .entrance(0, isGlass: true)
+            }
             VStack(spacing: 18) {
                 Text(isDone ? "That’s it." : step.title)
                     .font(.system(size: 68, weight: .semibold))
@@ -239,13 +252,13 @@ struct SetupView: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 860)
-            choices.padding(.top, 40).entrance(2, isGlass: true)
+            if step != .lock { choices.padding(.top, 40).entrance(2, isGlass: true) }
             Spacer(minLength: 24)
             buttons.padding(.bottom, 72).entrance(3, isGlass: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Part of the step, so the words before stay in place as they leave.
-        .padding(.top, isTall ? notch.model.geometry.notchRect.height : height * 0.42)
+        .padding(.top, isTall || step == .lock ? notch.model.geometry.notchRect.height : height * 0.42)
         .id(isDone ? SetupStep.allCases.count : step.rawValue)
         .transition(wordsTransition)
     }
@@ -316,6 +329,18 @@ struct SetupView: View {
                     onErrand(.accessibility)
                     levels.openPermissionSettings()
                 } decline: { settings.replacesSystemLevels = false }
+            }
+        case .lock:
+            if let lockScreen {
+                VStack(spacing: 18) {
+                    hint("Works with Apple Music and Spotify.")
+                    offer("Show on the Lock Screen", isOn: lockScreen.isOn) {
+                        if !lockScreen.isOn { lockScreen.turnOnQuietly() }
+                        go(by: 1)
+                    } decline: { if lockScreen.isOn { lockScreen.isOn = false } }
+                }
+            } else {
+                primary("Continue") { go(by: 1) }
             }
         case .login:
             offer("Open at Login", isOn: loginItem.isOn) {
@@ -403,6 +428,8 @@ struct SetupView: View {
         var next = step.rawValue + offset
         // Nothing to ask about a calendar that was turned off.
         if SetupStep(rawValue: next) == .calendar, !answered.contains(.calendar), !registry[isEnabled: calendar.id] { next += offset }
+        // Nor about music on the lock screen without any music.
+        if SetupStep(rawValue: next) == .lock, lockScreen == nil || !LockScreen.isAvailable || !registry[isEnabled: "media"] { next += offset }
         guard let next = SetupStep(rawValue: next) else { return }
         hasOpened = false
         asksAboutBar = false

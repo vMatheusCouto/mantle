@@ -34,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotchRootView(model: model, registry: registry, shelf: shelf) { self?.openSettings() }
     }
 
+    private(set) lazy var lockScreen = registry.modules.lazy.compactMap { $0 as? MediaModule }.first.map { LockScreen(media: $0) }
+
     private let setup = SetupStage()
     private lazy var shortcut = GlobalShortcut(id: 1) { [weak self] in self?.coordinator.toggle() }
     private lazy var clipboardShortcut = GlobalShortcut(id: 2) { [weak self] in
@@ -68,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registry.start()
         coordinator.start()
         observeShortcuts()
+        _ = lockScreen
     }
 
     private func observeShortcuts() {
@@ -126,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showSetup() {
         coordinator.isAway = true
-        setup.show(settings: settings, registry: registry, calendar: calendar, levels: levels) { [weak self] in
+        setup.show(settings: settings, registry: registry, calendar: calendar, levels: levels, lockScreen: lockScreen) { [weak self] in
             guard let self else { return }
             settings.hasFinishedSetup = true
             coordinator.isAway = false

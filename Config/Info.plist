@@ -13,6 +13,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Mantle draws the sound wave of your music on the lock screen. It hears only the player, and keeps nothing.</string>
 	<key>SUFeedURL</key>
 	<string>https://raw.githubusercontent.com/vMatheusCouto/mantle/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>
