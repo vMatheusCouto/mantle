@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/e1d0a8bc-7550-469f-9f09-70f271194e40
 - **Lock screen**: your music, with lyrics that follow the singer, for songs in Apple Music and Spotify
 - **Swipes**: two fingers sideways change the song, down opens the notch and up closes it
 - **Expanded panel** with a media player, timer with focus sessions, calendar, file dock and clipboard history
-- **Private by design**: clipboard history stays in memory, and calendar events never leave your Mac. With the lock screen on, Mantle looks up lyrics on [LRCLIB](https://lrclib.net) by the title, artist, album and length of the song
+- **Private by design**: clipboard history stays in memory, and calendar events never leave your Mac. With the lock screen on, Mantle looks up lyrics on [LRCLIB](https://lrclib.net) by the title, artist, album and length of the song. A second source, NetEase, is off until you turn it on, and gets the title and artist
 - **Customizable**: choose and reorder modules, set how the notch opens, and turn on progressive blur inside or around it
 - **Open to other apps** through [MantleSDK](Packages/MantleSDK/README.md), a command line tool, links and Shortcuts
 

@@ -13,6 +13,10 @@ public final class MantleSettings {
     }
     /// Fades the open notch from black at the top into glass at the bottom.
     public var progressiveBlur: Bool { didSet { defaults.set(progressiveBlur, forKey: Key.progressiveBlur) } }
+    /// Looks there for lyrics that LRCLIB does not have.
+    public var asksNetEase: Bool { didSet { defaults.set(asksNetEase, forKey: Key.asksNetEase) } }
+    /// Lights up the open notch with the cover of the song, out of focus.
+    public var blursCover: Bool { didSet { defaults.set(blursCover, forKey: Key.blursCover) } }
     /// Blurs the desktop around the notch while it is open.
     public var blursBackground: Bool { didSet { defaults.set(blursBackground, forKey: Key.blursBackground) } }
     public var disabledModuleIDs: Set<String> {
@@ -76,6 +80,8 @@ public final class MantleSettings {
         static let hoverDelay = "hoverDelay"
         static let showsOnDisplaysWithoutNotch = "showsOnDisplaysWithoutNotch"
         static let progressiveBlur = "progressiveBlur"
+        static let asksNetEase = "asksNetEase"
+        static let blursCover = "blursCover"
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
         static let optedInModuleIDs = "optedInModuleIDs"
@@ -102,6 +108,8 @@ public final class MantleSettings {
         hoverDelay = defaults.object(forKey: Key.hoverDelay) as? Double ?? 0.15
         showsOnDisplaysWithoutNotch = defaults.object(forKey: Key.showsOnDisplaysWithoutNotch) as? Bool ?? true
         progressiveBlur = defaults.bool(forKey: Key.progressiveBlur)
+        asksNetEase = defaults.bool(forKey: Key.asksNetEase)
+        blursCover = defaults.bool(forKey: Key.blursCover)
         blursBackground = defaults.bool(forKey: Key.blursBackground)
         let width = defaults.object(forKey: Key.panelWidth) as? Double ?? 400
         panelWidth = min(max(width, Self.panelWidthRange.lowerBound), Self.panelWidthRange.upperBound)

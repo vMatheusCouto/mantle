@@ -55,6 +55,10 @@ private struct AppearanceSettingsView: View {
                     Text("Progressive blur")
                     Text("Fades the open notch from black into glass.")
                 }
+                Toggle(isOn: $settings.blursCover) {
+                    Text("Blurred cover")
+                    Text("Lights the open notch with the cover of the song.")
+                }
                 Toggle(isOn: $settings.blursBackground) {
                     Text("Blur desktop around the notch")
                     Text("Softens the menu bar while the notch is open.")
@@ -198,6 +202,11 @@ private struct GeneralSettingsView: View {
                         Text("Works with Apple Music and Spotify. Lyrics are looked up on lrclib.net.")
                     }
                     .disabled(!registry[isEnabled: "media"])
+                    Toggle(isOn: $settings.asksNetEase) {
+                        Text("Search NetEase too")
+                        Text("When lrclib.net has no lyrics, sends the title and artist to this music service in China.")
+                    }
+                    .disabled(!registry[isEnabled: "media"] || !lockScreen.isOn)
                 }
             }
             Section("Calendar") {
@@ -239,7 +248,14 @@ private struct GeneralSettingsView: View {
                 .disabled(!settings.opensOnHover)
             }
             Section {
-                LabeledContent("Version", value: Bundle.main.shortVersion)
+                LabeledContent("Version") {
+                    HStack {
+                        Text(verbatim: Bundle.main.shortVersion)
+                        Button("What’s New") {
+                            Task { await Updater.shared.module.showNews(WhatsNew.points, of: Bundle.main.shortVersion) }
+                        }
+                    }
+                }
                 LabeledContent("Guided setup") {
                     Button("Run Again…") { runSetup() }
                 }

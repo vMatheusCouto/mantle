@@ -43,6 +43,41 @@ struct ModuleRegistryTests {
         #expect(registry.activeModule?.id == "a")
     }
 
+    @Test func opensOnWhatTheClosedNotchShows() throws {
+        let first = StubModule(id: "a"), music = StubModule(id: "b", priority: .normal), timer = StubModule(id: "c")
+        let registry = try makeRegistry([first, music, timer])
+        func open() -> String? { registry.prepareToOpen(); return registry.selectedModule?.id }
+        #expect(open() == "b")
+        // Looked at another tab, which does not count the next time.
+        registry.select("a")
+        registry.didClose()
+        #expect(open() == "b")
+        registry.didClose()
+        timer.compactPriority = .elevated
+        #expect(open() == "c")
+        // Stays while open, even when it ends.
+        timer.compactPriority = nil
+        #expect(registry.selectedModule?.id == "c")
+        registry.didClose()
+        #expect(open() == "b")
+        // With nothing to show, the last tab.
+        registry.select("a")
+        registry.didClose()
+        music.compactPriority = nil
+        #expect(open() == "a")
+    }
+
+    @Test func opensOnATabPickedForIt() throws {
+        let registry = try makeRegistry([StubModule(id: "a"), StubModule(id: "b", priority: .normal)])
+        registry.select("a")
+        registry.prepareToOpen()
+        #expect(registry.selectedModule?.id == "a")
+        // Too long ago to be the reason for opening.
+        registry.select("a")
+        registry.prepareToOpen(at: .now + ModuleRegistry.pickLasts)
+        #expect(registry.selectedModule?.id == "b")
+    }
+
     @Test func disablingStopsTheModuleAndHidesIt() throws {
         let module = StubModule(id: "a", priority: .normal)
         let registry = try makeRegistry([module])

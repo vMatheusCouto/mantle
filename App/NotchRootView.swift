@@ -12,7 +12,7 @@ struct NotchRootView: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        NotchSurface(model: model) {
+        NotchSurface(model: model, isGlowing: registry.isGlowing) {
             CompactActivityView(registry: registry, model: model)
         } alert: {
             AlertView(registry: registry)
@@ -22,6 +22,8 @@ struct NotchRootView: View {
             ModuleTabBar(registry: registry, drop: model.drop)
         } sideControls: {
             ModuleSideControls(registry: registry)
+        } glow: {
+            ModuleGlow(registry: registry)
         }
         .contextMenu {
             Button("Settings…", action: openSettings)
@@ -36,6 +38,10 @@ struct NotchRootView: View {
         ))
         .onAppear {
             model.onSidewaysSwipe = swipe
+            model.onWillOpen = { [registry, unowned model] in
+                registry.prepareToOpen()
+                model.adopt(registry.selectedModule)
+            }
             // Open, only the panel in view answers, so nothing changes out of sight.
             model.onSidewaysDrag = { [registry] in (registry.selectedModule as? any SwipeNavigable)?.drag(to: $0) ?? false }
             model.onSidewaysDragEnd = { [registry] in (registry.selectedModule as? any SwipeNavigable)?.endDrag(velocity: $0) ?? false }
@@ -59,8 +65,15 @@ struct NotchRootView: View {
         .onChange(of: registry.selectedModule?.id, initial: true) {
             model.adopt(registry.selectedModule)
         }
+        .onChange(of: model.presentation) { old, _ in
+            if old == .expanded { registry.didClose() }
+        }
         .onChange(of: registry.selectedModule?.hasSideControls == true, initial: true) { _, hasSideControls in
             withAnimation { model.hasSideControls = hasSideControls }
+        }
+        .onChange(of: registry.alertingModule?.alertHeight, initial: true) { _, height in
+            // Keeps its height on the way out.
+            if let height { model.alertHeight = height }
         }
         .onChange(of: registry.alertingModule?.alertID) { _, id in
             model.setHasAlert(id != nil)

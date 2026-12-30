@@ -3,9 +3,9 @@ import Observation
 
 /// The notches whose short event is under the pointer now.
 @MainActor
-enum AnnouncementHold {
+public enum AnnouncementHold {
     private static let holders = NSHashTable<AnyObject>.weakObjects()
-    static var isOn: Bool { !holders.allObjects.isEmpty }
+    public static var isOn: Bool { !holders.allObjects.isEmpty }
 
     static func set(_ isHeld: Bool, by holder: AnyObject) {
         if isHeld { holders.add(holder) } else { holders.remove(holder) }

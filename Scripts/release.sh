@@ -23,6 +23,8 @@ version="${1:-}"
 [[ "$version" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+(-beta\.[0-9]+)?$ ]] || fail "expected a version such as 2026.12.0-beta.1"
 [[ -z "$(git status --porcelain)" ]] || fail "commit or remove local changes first"
 
+grep -qF "version = \"$version\"" App/WhatsNew.swift || fail "write what is new in $version in App/WhatsNew.swift"
+
 out="build/release"
 rm -rf "$out"
 mkdir -p "$out"

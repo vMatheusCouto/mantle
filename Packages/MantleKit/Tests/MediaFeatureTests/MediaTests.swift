@@ -27,3 +27,11 @@ struct MediaTests {
         #expect(buffer.append(Data("\n".utf8)) == [Data("rest".utf8)])
     }
 }
+
+struct MediaLengthTests {
+    @Test(arguments: [(0.4876, nil), (0, nil), (1, 1), (214, 214)] as [(Double, Double?)])
+    func aMomentIsNoLength(reported: Double, expected: Double?) throws {
+        let state = try #require(MediaState(MediaMessage(title: "Video", duration: reported)))
+        #expect(state.duration == expected)
+    }
+}

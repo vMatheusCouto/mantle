@@ -42,7 +42,8 @@ struct MediaState: Sendable, Equatable {
         guard let title = message.title, !title.isEmpty else { return nil }
         track = Track(title: title, artist: message.artist, album: message.album)
         isPlaying = message.isPlaying ?? false
-        duration = message.duration.flatMap { $0 > 0 ? $0 : nil }
+        // A web page may report a silent clip of a moment until its video plays.
+        duration = message.duration.flatMap { $0 >= 1 ? $0 : nil }
         elapsed = max(0, message.elapsed ?? 0)
         // Some players report a rate of zero while playing.
         rate = message.rate.flatMap { $0 > 0 ? $0 : nil } ?? 1
