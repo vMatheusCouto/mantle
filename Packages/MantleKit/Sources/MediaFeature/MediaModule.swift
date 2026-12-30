@@ -6,20 +6,17 @@ import SwiftUI
 
 @MainActor
 @Observable
-public final class MediaModule: NotchModule, SwipeNavigable {
+public final class MediaModule: NotchModule, SwipeNavigable, GlowingModule {
     public let id = "media"
     public let title: LocalizedStringResource = "Now Playing"
     public let symbolName = "music.note"
 
     /// In the order they appeared, so they never trade places.
     private(set) var players: [MediaPlayer] = []
-    /// Picked by the user. Otherwise the notch follows what plays.
     private var chosenID: String?
-    /// Apps the user did not allow Mantle to control.
     private var refusedBundles: Set<String> = []
     static let maximumChoices = 3
 
-    /// The player the notch shows.
     var focused: MediaPlayer? {
         players.first { $0.id == chosenID }
             ?? players.first { $0.isCurrent && $0.state.isPlaying }
@@ -32,7 +29,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
     var artwork: CGImage? { focused?.artwork }
     var tint: Color { focused?.tint ?? .primary }
 
-    /// Players to pick from. Empty if there is nothing to choose.
     var choices: [MediaPlayer] {
         let focusedID = focused?.id
         func rank(_ player: MediaPlayer) -> Int { player.id == focusedID ? 0 : player.state.isPlaying ? 1 : 2 }
@@ -43,20 +39,20 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         return live.filter { kept.contains($0.id) }
     }
 
-    private let settings: MantleSettings?
-    /// The direction of a swipe that just changed the song.
+    let settings: MantleSettings?
     private let skip = Announcement<Bool>()
-    /// The song in the open panel on its way out or in.
     let turn = SongTurn()
+    let songGlow = SongGlow()
     /// Recent covers, as players may drop theirs while a track goes on.
     @ObservationIgnored private var covers: [(track: MediaState.Track, artwork: CGImage, tint: Color)] = []
     private static let maximumCovers = 12
     private static let seekTimeout: Duration = .seconds(2)
     @ObservationIgnored private var seeking: Task<Void, Never>?
     @ObservationIgnored private var flipping: Task<Void, Never>?
-    /// Passes commands to the current player.
     @ObservationIgnored lazy var deliver: (MediaCommand, Int32) -> Void = { [weak self] in self?.helper?.send($0, to: $1) }
     @ObservationIgnored var locate: (String, Int32) async -> (position: TimeInterval, date: Date)? = { await PlayerControl.position(of: $0, pid: $1) }
+    @ObservationIgnored var isRunning: (String) -> Bool = { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+    @ObservationIgnored private var quitting: NSObjectProtocol?
     @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private var decoding: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private let location: NowPlayingHelperLocation
@@ -66,13 +62,16 @@ public final class MediaModule: NotchModule, SwipeNavigable {
     public init(helper location: NowPlayingHelperLocation, settings: MantleSettings? = nil) {
         self.location = location
         self.settings = settings
+        observeCover()
     }
 
-    /// Paused media gives way to anything that is happening.
     public var compactPriority: ActivityPriority? {
         guard let focused else { return nil }
         return focused.state.isPlaying ? .normal : focused.isRecent ? .background : nil
     }
+    public var hasGlow: Bool { artwork != nil && settings?.blursCover == true }
+    public var glow: some View { SongGlowView(module: self) }
+
     public var compactLeading: some View { ArtworkView(artwork: artwork, icon: focused?.icon, size: 22) }
     public var compactTrailing: some View { SkipIndicator(isPlaying: state?.isPlaying ?? false, tint: tint, forward: skip.value) }
     public var expanded: some View { MediaPanel(module: self) }
@@ -82,6 +81,11 @@ public final class MediaModule: NotchModule, SwipeNavigable {
     public func start() {
         guard listening == nil else { return }
         observeStay()
+        quitting = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.expire() }
+        }
         listening = Task { [weak self, location] in
             // Restarts after a crash, but gives up if the helper never works.
             var failures = 0
@@ -108,7 +112,10 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         listening = nil
         helper?.stop()
         helper = nil
+        if let quitting { NSWorkspace.shared.notificationCenter.removeObserver(quitting) }
+        quitting = nil
         receive(MediaUpdate())
+        players.removeAll()
     }
 
     func receive(_ update: MediaUpdate, now: Date = .now) {
@@ -135,7 +142,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
             }
             if state.isPlaying {
                 player.pausedAt = nil
-                // A player that starts takes over from one that is paused.
                 if old[id]?.state.isPlaying != true, id != chosenID, !isPlaying(chosenID, in: update) { chosenID = nil }
             }
             let shown = player.state.position(at: now)
@@ -147,7 +153,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
             if state.isPlaying { player.playedFrom = state.elapsed }
             let raw = state
             if isOutdated { state = state.moved(to: shown, at: now) }
-            // Still needed as it came, in case the player refuses to jump.
             player.reported = player.isSeeking ? raw : state
             if isOutdated {
                 player.state = state
@@ -173,8 +178,21 @@ public final class MediaModule: NotchModule, SwipeNavigable {
                 deliver(.seek(position), state.pid ?? 0)
             }
             player.isCurrent = isCurrent
+            player.isGone = false
             if new.updateValue(player, forKey: id) == nil { order.append(id) }
             if let data = message.artwork { decode(data, for: id, track: state.track) }
+        }
+        let returned = Set(new.values.compactMap(\.bundle))
+        for player in players where new[player.id] == nil {
+            // Playing media that goes away was closed. Paused media may only have been forgotten.
+            guard player.pausedAt != nil, !player.state.isPlaying, let bundle = player.bundle, !returned.contains(bundle) else { continue }
+            var player = player
+            player.isGone = true
+            player.isCurrent = false
+            player.awaited = nil
+            player.isSeeking = false
+            player.resumesAt = nil
+            new[player.id] = player
         }
         for id in old.keys where new[id] == nil { decoding.removeValue(forKey: id)?.cancel() }
         let known = players.map(\.id).filter { new[$0] != nil }
@@ -186,7 +204,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         update.players.contains { ($0.id ?? "current") == id && $0.isPlaying == true }
     }
 
-    /// Lets go of players paused for long enough, and sleeps until the next one.
     func expire(now: Date = .now) {
         expiry?.cancel()
         let stay = (settings?.mediaStay ?? .fiveMinutes).seconds
@@ -200,6 +217,9 @@ public final class MediaModule: NotchModule, SwipeNavigable {
             }
             if players[index].isRecent != isRecent { players[index].isRecent = isRecent }
         }
+        if players.contains(where: \.isGone) {
+            players.removeAll { $0.isGone && !($0.isRecent && $0.bundle.map(isRunning) == true) }
+        }
         if let chosenID, !players.contains(where: { $0.id == chosenID && $0.isLive }) { self.chosenID = nil }
         guard let next else { return }
         expiry = Task { [weak self] in
@@ -207,6 +227,13 @@ public final class MediaModule: NotchModule, SwipeNavigable {
             guard !Task.isCancelled else { return }
             self?.expire()
         }
+    }
+
+    private func observeCover() {
+        let cover = withObservationTracking { hasGlow ? artwork : nil } onChange: { [weak self] in
+            Task { @MainActor in self?.observeCover() }
+        }
+        songGlow.adopt(cover)
     }
 
     private func observeStay() {
@@ -238,7 +265,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
 
     func choose(_ id: String) { chosenID = id }
 
-    /// Whether the controls reach the player shown.
     var canControl: Bool {
         guard let focused else { return false }
         return focused.isCurrent || focused.bundle.map { PlayerControl.bundles.contains($0) && !refusedBundles.contains($0) } == true
@@ -264,7 +290,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         } }
     }
 
-    /// Shows the answer to a click at once. The player reports it only later.
     private func flip(_ id: String, now: Date = .now) {
         guard let index = players.firstIndex(where: { $0.id == id }) else { return }
         let isPlaying = !players[index].state.isPlaying
@@ -290,7 +315,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         }
     }
 
-    /// From here on only what the player reports counts.
     private func settle(_ id: String, now: Date = .now) {
         guard let index = players.firstIndex(where: { $0.id == id }), let awaited = players[index].awaited else { return }
         players[index].awaited = nil
@@ -300,7 +324,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         expire(now: now)
     }
 
-    /// Shows the new position at once, and gives the player time to follow.
     private func hold(_ position: TimeInterval, for id: String, now: Date = .now) {
         guard let index = players.firstIndex(where: { $0.id == id }) else { return }
         players[index].state = players[index].state.moved(to: position, at: now)
@@ -366,7 +389,6 @@ public final class MediaModule: NotchModule, SwipeNavigable {
         }
     }
 
-    /// Average colour, brightened so it stays readable on black.
     @concurrent private static func averageColor(of image: CGImage?) async -> Color? {
         guard let image, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         var pixel = [UInt8](repeating: 0, count: 4)

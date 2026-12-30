@@ -309,7 +309,7 @@ public final class LockScreen {
         guard let player else { return }
         follow(player)
         // The length often comes a moment after the title.
-        let song = Song(player: player.bundle, track: player.state.track, duration: player.state.duration?.rounded())
+        let song = Song(player: player.bundle, track: player.state.track, duration: player.state.duration?.rounded(), asksNetEase: media.settings?.asksNetEase ?? false)
         guard song != searched else { return }
         searched = song
         lyrics = nil
@@ -320,7 +320,7 @@ public final class LockScreen {
         isSearching = true
         search = Task { [weak self, finder] in
             let track = song.track
-            let found = await finder.lyrics(title: track.title, artist: track.artist, album: track.album, duration: player.state.duration)
+            let found = await finder.lyrics(title: track.title, artist: track.artist, album: track.album, duration: player.state.duration, asksNetEase: song.asksNetEase)
             guard !Task.isCancelled, let self, self.searched == song else { return }
             self.settle(found)
             if found?.lines.contains(where: \.text.isEmpty) == true { self.sound.start(bundle: player.bundle, pid: player.state.pid) }
@@ -336,6 +336,7 @@ public final class LockScreen {
         let player: String?
         let track: MediaState.Track
         let duration: TimeInterval?
+        let asksNetEase: Bool
     }
 }
 

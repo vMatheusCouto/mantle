@@ -4,23 +4,27 @@ import SwiftUI
 
 /// The animated notch body. One shape morphs between every presentation, so
 /// transitions can be interrupted and redirected at any point.
-public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: View, SideControls: View>: View {
+public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: View, SideControls: View, Glow: View>: View {
     private let model: NotchModel
     private let compact: Compact
     private let alert: Alert
     private let expanded: Expanded
     private let tabBar: TabBar
     private let sideControls: SideControls
+    private let glow: Glow
+    private let isGlowing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var shared
 
     public init(
         model: NotchModel,
+        isGlowing: Bool = false,
         @ViewBuilder compact: () -> Compact,
         @ViewBuilder alert: () -> Alert = { EmptyView() },
         @ViewBuilder expanded: () -> Expanded,
         @ViewBuilder tabBar: () -> TabBar,
-        @ViewBuilder sideControls: () -> SideControls = { EmptyView() }
+        @ViewBuilder sideControls: () -> SideControls = { EmptyView() },
+        @ViewBuilder glow: () -> Glow = { EmptyView() }
     ) {
         self.model = model
         self.compact = compact()
@@ -28,9 +32,12 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
         self.expanded = expanded()
         self.tabBar = tabBar()
         self.sideControls = sideControls()
+        self.glow = glow()
+        self.isGlowing = isGlowing
     }
 
     private var isExpanded: Bool { model.presentation == .expanded }
+    private var hasControls: Bool { isExpanded || model.presentation == .peek }
     private var shape: NotchShape {
         switch model.presentation {
         case .expanded, .files: NotchShape(topRadius: 12, bottomRadius: NotchModel.cornerRadius)
@@ -121,19 +128,36 @@ public struct NotchSurface<Compact: View, Alert: View, Expanded: View, TabBar: V
                     notchFraction: model.geometry.notchRect.height / max(size.height, 1)
                 )
             }
+            .overlay(alignment: .bottom) {
+                if isExpanded, isGlowing {
+                    glow
+                        // Light in the glass, not paint over it.
+                        .opacity(model.settings.progressiveBlur ? 0.82 : 0.95)
+                        .mask { LinearGradient(stops: glowFade, startPoint: .top, endPoint: .bottom) }
+                        .transition(.opacity.animation(.smooth(duration: 0.45)))
+                }
+            }
             .overlay(alignment: .top) { content }
             .clipShape(shape)
             .contentShape(shape)
             .onTapGesture { if !isExpanded { model.open() } }
             // Closed, it is one button that speaks the current activity.
-            .accessibilityElement(children: isExpanded ? .contain : .combine)
-            .accessibilityLabel("Notch", isEnabled: isExpanded || model.presentation == .idle)
-            .accessibilityAddTraits(isExpanded ? [] : .isButton)
+            .accessibilityElement(children: hasControls ? .contain : .combine)
+            .accessibilityLabel("Notch", isEnabled: hasControls || model.presentation == .idle)
+            .accessibilityAddTraits(hasControls ? [] : .isButton)
             .accessibilityAction { if !isExpanded { model.open() } }
             .accessibilityAction(.escape) { model.close() }
             .accessibilityAction(named: isExpanded ? "Close" : "Open") {
                 if isExpanded { model.close() } else { model.open() }
             }
+    }
+
+    /// As the glass does, it leaves the notch itself and the text in black.
+    private var glowFade: [Gradient.Stop] {
+        [
+            .init(color: .clear, location: 0.3), .init(color: .black.opacity(0.22), location: 0.52),
+            .init(color: .black.opacity(0.62), location: 0.76), .init(color: .black, location: 1),
+        ]
     }
 
     /// Stays on the way back, so the notch swallows the picture.

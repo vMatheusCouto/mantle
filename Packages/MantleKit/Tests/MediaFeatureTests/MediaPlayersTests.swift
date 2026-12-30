@@ -46,6 +46,50 @@ struct MediaPlayersTests {
         #expect((media.compactPriority != nil) == stays)
     }
 
+    @Test func pausedMediaStaysWhenItsAppForgetsIt() throws {
+        let media = try module()
+        var running: Set<String> = ["web", "music"]
+        media.isRunning = { running.contains($0) }
+        func receive(_ players: MediaMessage...) { media.receive(MediaUpdate(players: players), now: start) }
+        receive(player("a", playing: true, current: true, bundle: "web"))
+        receive(player("a", playing: false, current: true, bundle: "web"))
+        receive()
+        #expect(media.state?.track.title == "Song a" && media.compactPriority == .background)
+        // Nothing answers the controls, so the panel offers to open the app.
+        #expect(!media.canControl)
+
+        // Something else plays, and it steps back.
+        receive(player("m", playing: true, current: true, bundle: "music"))
+        #expect(media.focused?.id == "m" && media.choices.count == 2)
+        receive()
+        #expect(media.focused?.id == "a")
+
+        // Back under another name, without the old one beside it.
+        receive(player("b", playing: true, current: true, bundle: "web"))
+        #expect(media.players.map(\.id) == ["b"])
+        receive(player("b", playing: false, current: true, bundle: "web"))
+        receive()
+        media.expire(now: start + 299)
+        #expect(media.state != nil)
+        media.expire(now: start + 301)
+        #expect(media.state == nil)
+
+        receive(player("a", playing: true, bundle: "web"))
+        receive(player("a", playing: false, bundle: "web"))
+        receive()
+        running = []
+        media.expire(now: start)
+        #expect(media.players.isEmpty)
+    }
+
+    @Test func mediaClosedWhilePlayingLeaves() throws {
+        let media = try module()
+        media.isRunning = { _ in true }
+        media.receive(MediaUpdate(players: [player("a", playing: true, bundle: "web")]), now: start)
+        media.receive(MediaUpdate(), now: start)
+        #expect(media.players.isEmpty)
+    }
+
     @Test func mediaPausedBeforeMantleOpenedStaysAway() throws {
         let media = try module()
         media.receive(MediaUpdate(players: [player("a", playing: false, current: true)]), now: start)

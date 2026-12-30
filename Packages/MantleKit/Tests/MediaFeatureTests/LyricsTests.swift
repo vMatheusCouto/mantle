@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Synchronization
 import Testing
 @testable import MediaFeature
 
@@ -67,6 +68,58 @@ import Testing
     static let long = "lines:\n- text: The evening light is staying here\n  start_ms: 1000\n  end_ms: 9000\n  words:\n" + [
         ("The ", 1000, 1300), ("evening ", 1300, 2200), ("light ", 2200, 3200), ("is ", 3200, 3500), ("staying ", 3500, 6000), ("here", 6000, 9000),
     ].map { "  - text: '\($0.0)'\n    start_ms: \($0.1)\n    end_ms: \($0.2)" }.joined(separator: "\n") + "\n- text: and nobody wants to go\n  start_ms: 9500\n  end_ms: 12000"
+
+    @Test func readsTheWordsOfNetEase() throws {
+        let yrc = """
+        {"t":0,"c":[{"tx":"作词: "},{"tx":"Someone"}]}
+        [0,1000](0,1000,0) 作曲 : Someone
+        [1000,900](1000,300,0)Written (1300,300,0)by(1600,300,0)：Someone
+        [8970,2040](8970,240,0)You (9210,240,0)know (9450,300,0)tal(9750,400,0)king
+        [11430,900](11430,500,0)Hello (11930,400,0)again
+        """
+        let found = try #require(NetEase.lyrics(in: .init(yrc: .init(lyric: yrc))))
+        let sung = found.lines.filter { !$0.text.isEmpty }
+        #expect(sung.map(\.text) == ["You know talking", "Hello again"])
+        #expect(sung[0].time == 8.97 && sung[0].words.map(\.text) == ["You", "know", "tal", "king"])
+        #expect(sung[0].words.map(\.isLast) == [false, false, true, true])
+        let long = "[00:00.00]Someone - Song\n[00:00.10]Written by：Someone\n[00:01.00]吉他：Someone\n[00:08.00]First\n[00:09.00]男：Second\n[00:10.00]合唱：Third\n[00:12.00]制作人：Someone"
+        #expect(NetEase.lyrics(in: .init(lrc: .init(lyric: long)))?.lines.filter { !$0.text.isEmpty }.map(\.text) == ["First", "男：Second", "合唱：Third"])
+        // Lines alone, if there are no words.
+        let lrc = "[00:00.00] 作词 : Someone\n[00:08.00]You know\n[00:11.00]Hello"
+        #expect(NetEase.lyrics(in: .init(lrc: .init(lyric: lrc), yrc: .init(lyric: "")))?.lines.filter { !$0.text.isEmpty }.map(\.text) == ["You know", "Hello"])
+        #expect(NetEase.lyrics(in: .init(lrc: .init(lyric: ""))) == nil)
+        #expect(NetEase.lyrics(in: .init(lrc: .init(lyric: "[00:00.00] 作曲 : Someone\n[00:01.00]纯音乐，请欣赏"))) == nil)
+    }
+
+    @Test(.serialized, arguments: [false, true]) func asksNetEaseOnlyIfAllowed(isAllowed: Bool) async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [TwoServices.self]
+        TwoServices.hosts.withLock { $0 = [] }
+        let finder = LyricsFinder(configuration: configuration, retryDelay: .zero)
+        let found = await finder.lyrics(title: "Song", artist: "Someone", album: "Album", duration: 200, asksNetEase: isAllowed)
+        #expect((found != nil) == isAllowed)
+        #expect(TwoServices.hosts.withLock { $0.contains("music.163.com") } == isAllowed)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["LYRICS_ONLINE"] != nil))
+    func findsRealSongsOnNetEase() async throws {
+        let finder = LyricsFinder()
+        for (title, artist, length) in [("Blinding Lights", "The Weeknd", 200.0), ("Real", "Tritonal, Evalyn", 202.9), ("Uptown Funk (feat. Bruno Mars)", "Mark Ronson, Bruno Mars", 269.1), ("Get Lucky", "Daft Punk, Pharrell Williams, Nile Rodgers", 369), ("Yellow", "Coldplay", 266)] {
+            let lyrics = await finder.searchNetEase(title: title, artist: artist, duration: length)
+            print("NETEASE", title, lyrics?.lines.count ?? 0, lyrics?.lines.count { !$0.words.isEmpty } ?? 0, lyrics?.lines.prefix(3).map(\.text) ?? [])
+            #expect(lyrics != nil, "\(title)")
+            try await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    @Test func asksABusyServiceOnceMore() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [BusyService.self]
+        let finder = LyricsFinder(configuration: configuration, retryDelay: .milliseconds(10))
+        let found = await finder.lyrics(title: "Song", artist: "Someone", album: "Album", duration: 200)
+        #expect(found?.lines.contains { $0.text == "Hello" } == true)
+        #expect(BusyService.count.withLock { $0 } == 2)
+    }
 
     @Test func readsTheTimeOfEveryWord() throws {
         let lyrics = try #require(Lyrics(lyricsfile: Self.sung))
@@ -346,5 +399,39 @@ import Testing
         #expect(palette.accent.z > palette.accent.x, "The light has the color of the cover, not of a detail")
         #expect(palette.grid.allSatisfy { $0.max() <= 0.63 }, "White words stay readable")
         #expect(CoverPalette(pixels: Array(repeating: .zero, count: 1024)) != nil)
+    }
+}
+
+/// Refuses the first request and answers the next.
+private final class BusyService: URLProtocol {
+    static let count = Mutex(0)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let isBusy = Self.count.withLock { $0 += 1; return $0 == 1 }
+        let body = #"{"trackName":"Song","artistName":"Someone","duration":200,"syncedLyrics":"[00:01.00] Hello"}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: isBusy ? 503 : 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+/// Only the second service knows the song.
+private final class TwoServices: URLProtocol {
+    static let hosts = Mutex<Set<String>>([])
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let url = request.url!, isSecond = url.host() == "music.163.com"
+        _ = Self.hosts.withLock { $0.insert(url.host() ?? "") }
+        let body = url.path().hasSuffix("lyric") ? #"{"lrc":{"lyric":"[00:01.00]Hello\n[00:03.00]Again"}}"#
+            : #"{"result":{"songs":[{"id":1,"name":"Song (Live)","artists":[{"name":"Someone"}],"duration":200000},{"id":2,"name":"Song","artists":[{"name":"Someone"}],"duration":200400}]}}"#
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: isSecond ? 200 : 404, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

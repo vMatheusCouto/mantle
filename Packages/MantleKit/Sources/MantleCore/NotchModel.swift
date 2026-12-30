@@ -1,7 +1,6 @@
 import CoreGraphics
 import Observation
 
-/// Drives the notch on a single display.
 @MainActor
 @Observable
 public final class NotchModel {
@@ -9,25 +8,20 @@ public final class NotchModel {
     public nonisolated static let bottomMargin: CGFloat = 20
     public nonisolated static let sideMargin: CGFloat = 20
     public nonisolated static let cornerRadius: CGFloat = 38
-    /// The tab bar floats this far below the open panel.
     public nonisolated static let tabBarSpacing: CGFloat = 10
     public nonisolated static let tabBarHeight: CGFloat = 40
-    /// Room for controls that float left of the open panel, with the gap to it.
     public nonisolated static let sideControlsWidth: CGFloat = 46
     static let closeDelay: Duration = .milliseconds(300)
     /// How far beside the open notch the pointer may stray.
     public nonisolated static let forgiveness: CGFloat = 20
 
     public private(set) var geometry: NotchGeometry
-    /// Space between compact content and both the notch and the outer edge.
     public nonisolated static let compactMargin: CGFloat = 10
     static let compactSlotRange: ClosedRange<CGFloat> = 40...130
 
-    /// Width added on each side of the notch while a compact activity shows.
     /// Equal on both sides, so the body stays centered on the notch.
     public private(set) var compactSlotWidth: CGFloat = 42
 
-    /// Fits both sides to the wider of the two.
     public func fitCompact(leading: CGFloat, trailing: CGFloat) {
         let width = max(leading, trailing).rounded(.up) + Self.compactMargin * 2
         let slot = min(max(width, Self.compactSlotRange.lowerBound), Self.compactSlotRange.upperBound)
@@ -35,10 +29,8 @@ public final class NotchModel {
     }
 
     public var hasSideControls = false
-    /// Files dragged to the notch.
     public let drop = FileDropModel()
 
-    /// How far the closed notch gives way to a swipe.
     public private(set) var pull = CGSize.zero
     @ObservationIgnored private var swipe = SwipeTracker()
     /// Answers a sideways swipe. Returns whether anything happened.
@@ -46,6 +38,7 @@ public final class NotchModel {
     /// The same over the open notch, where the content follows the fingers.
     @ObservationIgnored public var onSidewaysDrag: (_ offset: CGFloat) -> Bool = { _ in false }
     @ObservationIgnored public var onSidewaysDragEnd: (_ velocity: CGFloat) -> Bool = { _ in false }
+    @ObservationIgnored public var onWillOpen: () -> Void = {}
     /// Whether a button is held or a menu is open, so the notch has to wait.
     @ObservationIgnored public var isBusy: () -> Bool = { false }
     /// The keyboard has the notch, so it stays open without the pointer.
@@ -72,18 +65,15 @@ public final class NotchModel {
         return presentation == .compact && isTuckedAway ? .idle : presentation
     }
 
-    /// Whether the display shows a full-screen app.
     public var isFullScreen = false
     private var isTuckedAway: Bool { isFullScreen && !isPointerInside }
     /// A drawn notch has no hardware to blend into, so it leaves entirely.
     public var isHidden: Bool { isTuckedAway && !geometry.hasHardwareNotch && presentation == .idle }
 
-    /// Sizes the expanded panel for the selected module.
     public func adopt(_ module: (any NotchModule)?) {
         contentHeight = module?.contentHeight ?? 96
     }
 
-    /// Size of the visible body, excluding the flared top corners.
     public var bodySize: CGSize {
         let notch = geometry.notchRect.size
         return switch presentation {
@@ -115,27 +105,24 @@ public final class NotchModel {
         )
     }
 
-    /// Final size of a short event.
+    public nonisolated static let alertHeight: CGFloat = 88
+    public var alertHeight = NotchModel.alertHeight
+
     public var alertSize: CGSize {
         let notch = geometry.notchRect.size
-        return CGSize(width: max(350, notch.width + 96), height: notch.height + 88)
+        return CGSize(width: max(350, notch.width + 96), height: notch.height + alertHeight)
     }
 
-    /// Answers the pointer before the notch opens.
     private var swell: CGSize { isPointerInside ? CGSize(width: 8, height: 3) : .zero }
 
-    /// Area that keeps the notch open, including the tab bar and the gap above it.
     public var hoverSize: CGSize {
         var size = bodySize
         if presentation == .expanded { size.height += Self.tabBarSpacing + (drop.isFromDock ? FileDropModel.barHeight : Self.tabBarHeight) }
         return size
     }
 
-    /// Extra area on every free side of the open notch. A near miss on the way
-    /// to a button should not close it.
     public var hoverMargin: CGFloat { presentation == .expanded ? Self.forgiveness : 0 }
 
-    /// Extra area on the left that keeps the notch open.
     public var hoverLeading: CGFloat { presentation == .expanded && hasSideControls ? Self.sideControlsWidth : 0 }
 
     public func update(geometry: NotchGeometry) {
@@ -149,7 +136,11 @@ public final class NotchModel {
         hoverTask?.cancel()
         // A short event may have buttons, so it stays under the pointer.
         guard settings.opensOnHover, presentation != .expanded, presentation != .peek else { return }
-        schedule(after: .seconds(settings.hoverDelay), event: .open)
+        hoverTask = Task { [weak self, delay = settings.hoverDelay] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.expand()
+        }
     }
 
     public func pointerExited() {
@@ -217,6 +208,11 @@ public final class NotchModel {
 
     public func open() {
         hoverTask?.cancel()
+        expand()
+    }
+
+    private func expand() {
+        if presentation != .expanded, presentation != .files { onWillOpen() }
         machine.handle(.open)
     }
 
@@ -236,13 +232,5 @@ public final class NotchModel {
 
     public func setHasFiles(_ isPresent: Bool) {
         machine.handle(.filesChanged(isPresent: isPresent))
-    }
-
-    private func schedule(after delay: Duration, event: NotchStateMachine.Event) {
-        hoverTask = Task { [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            self?.machine.handle(event)
-        }
     }
 }

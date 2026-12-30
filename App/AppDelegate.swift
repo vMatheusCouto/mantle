@@ -92,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let previousVersion, previousVersion != version.id {
                 // Lets the notch settle first.
                 try? await Task.sleep(for: .seconds(1))
-                await Updater.shared.module.celebrate(version.name)
+                await Updater.shared.module.celebrate(version.name, news: WhatsNew.points)
                 try? await Task.sleep(for: .seconds(0.35))
             }
             if !settings.hasFinishedSetup { showSetup() }
@@ -111,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     module.load(Double(step) / 20)
                 }
                 await module.install()
-                await module.celebrate(version)
+                await module.celebrate(version, news: WhatsNew.points)
                 try? await Task.sleep(for: .seconds(0.35))
                 self?.showSetup()
             }

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import CalendarFeature
 
@@ -42,5 +43,14 @@ struct AgendaTests {
         #expect(tick <= now && now < tick + 60)
         #expect(CalendarCompactTime.remaining(until: start, from: tick) == CalendarCompactTime.remaining(until: start, from: now))
         #expect(CalendarCompactTime.remaining(until: start, from: tick + 60) == CalendarCompactTime.remaining(until: start, from: now + 60))
+    }
+
+    @Test @MainActor func minutesTurnIntoACountdownWithoutChangingTheNotch() {
+        func width(_ left: TimeInterval) -> CGFloat {
+            let event = CalendarEvent(id: "a", title: "Review", start: .now + left, end: .now + left + 1800)
+            return NSHostingView(rootView: CalendarCompactTime(event: event).font(.system(size: 13, weight: .semibold)).fixedSize()).fittingSize.width
+        }
+        // Fits the narrowest slot, with its margins.
+        for left in [900.0, 290, 59, -20] { #expect((8...42).contains(width(left)), "\(left): \(width(left))") }
     }
 }

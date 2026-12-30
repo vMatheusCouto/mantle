@@ -21,7 +21,15 @@ struct ShelfPanel: View {
                 .onChange(of: module.items.map(\.id)) { old, new in
                     // The list holds on to what was in view, which leaves new files out of sight.
                     guard new.count > old.count, let first = new.first, first != old.first else { return }
-                    withAnimation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion)) { proxy.scrollTo(first, anchor: .leading) }
+                    func reveal() {
+                        withAnimation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion)) { proxy.scrollTo(first, anchor: .leading) }
+                    }
+                    reveal()
+                    // On a busy Mac the new tile may not be laid out yet, and the first try does nothing.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(120))
+                        if module.items.first?.id == first { reveal() }
+                    }
                 }
             }
             .frame(height: PanelStyle.tileSize)

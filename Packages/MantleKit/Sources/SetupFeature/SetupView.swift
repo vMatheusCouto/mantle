@@ -61,7 +61,7 @@ enum SetupStep: Int, CaseIterable {
         case .hello: Self.white
         // Of the cover.
         case .music, .lock: [tone(0.36, 0.52, 0.72), tone(0.27, 0.43, 0.66), tone(0.44, 0.52, 0.68)]
-        case .moments: [tone(0.80, 0.50, 0.26), tone(0.66, 0.36, 0.26), tone(0.76, 0.52, 0.32)]
+        case .moments: [tone(0.50, 0.49, 0.82), tone(0.40, 0.36, 0.68), tone(0.56, 0.48, 0.74)]
         case .choose, .look: [tone(0.30, 0.52, 0.70), tone(0.26, 0.54, 0.60), tone(0.36, 0.42, 0.68)]
         case .calendar: [tone(0.74, 0.36, 0.38), tone(0.62, 0.32, 0.46), tone(0.72, 0.44, 0.36)]
         case .levels: [tone(0.34, 0.58, 0.72), tone(0.28, 0.46, 0.70), tone(0.38, 0.62, 0.64)]

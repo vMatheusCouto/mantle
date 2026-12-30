@@ -48,6 +48,8 @@ public protocol NotchModule: AnyObject, Identifiable where ID == String {
     /// tabs. The module decides when it ends. Must be observable.
     var alertID: String? { get }
     @ViewBuilder var alert: Alert { get }
+    /// Height the event needs below the notch. Must be observable.
+    var alertHeight: CGFloat { get }
     /// Whether the module ever shows such an event.
     var hasAlerts: Bool { get }
 
@@ -66,6 +68,7 @@ extension NotchModule {
     public var hasPanel: Bool { true }
     public var isOptIn: Bool { false }
     public var alertID: String? { nil }
+    public var alertHeight: CGFloat { NotchModel.alertHeight }
     public var hasAlerts: Bool { Alert.self != EmptyView.self }
     public var hasSideControls: Bool { false }
 }

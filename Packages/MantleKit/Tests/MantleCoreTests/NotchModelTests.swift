@@ -165,3 +165,25 @@ struct AppearanceSettingsTests {
         #expect(MantleSettings(defaults: defaults).backgroundBlurStrength == 0)
     }
 }
+
+@MainActor
+struct NotchOpeningTests {
+    @Test func choosesItsTabRightBeforeOpening() async throws {
+        let settings = MantleSettings(defaults: try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)")))
+        settings.opensOnHover = true
+        settings.hoverDelay = 0.01
+        let model = NotchModel(geometry: NotchGeometry(
+            screenFrame: CGRect(x: 0, y: 0, width: 1470, height: 956), safeAreaTop: 32,
+            auxiliaryLeftWidth: 645, auxiliaryRightWidth: 646, menuBarHeight: 33
+        ), settings: settings)
+        var seen: [NotchPresentation] = []
+        model.onWillOpen = { [unowned model] in seen.append(model.presentation) }
+        model.setHasActivity(true)
+        model.pointerEntered()
+        for _ in 0..<100 where model.presentation != .expanded { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.presentation == .expanded)
+        // Already open, so there is nothing to choose.
+        model.open()
+        #expect(seen == [.compact])
+    }
+}

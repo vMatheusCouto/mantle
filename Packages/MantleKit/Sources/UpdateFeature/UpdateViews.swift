@@ -26,7 +26,41 @@ struct UpdateAlert: View {
     let module: UpdateModule
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let rowHeight: CGFloat = 24
+    private static let listSpacing: CGFloat = 6
+
+    static func listHeight(_ count: Int) -> CGFloat { CGFloat(count) * rowHeight + listSpacing + 6 }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: Self.listSpacing) {
+            header.frame(height: NotchModel.alertHeight - 12)
+            if module.isReading {
+                list.transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .animation(Motion.resolved(Motion.expandHeight, reduceMotion: reduceMotion), value: module.isReading)
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(module.news.indices, id: \.self) { index in
+                HStack(spacing: 14) {
+                    Image(systemName: module.news[index].symbol)
+                        .foregroundStyle(.blue)
+                        .frame(width: 54)
+                        .accessibilityHidden(true)
+                    Text(module.news[index].text).foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .font(PanelStyle.detail)
+                .frame(height: Self.rowHeight)
+            }
+        }
+    }
+
+    private var header: some View {
         HStack(spacing: 14) {
             UpdateEmblem(phase: module.phase, progress: module.progress)
             ZStack {
@@ -43,6 +77,11 @@ struct UpdateAlert: View {
                 }
                 .fixedSize()
                 .transition(.opacity)
+            } else if case .updated = module.phase, !module.news.isEmpty {
+                Button(module.isReading ? "Close" : "What’s New") { if module.isReading { module.end() } else { module.read() } }
+                    .buttonStyle(.glass)
+                    .fixedSize()
+                    .transition(.opacity)
             }
         }
         .buttonBorderShape(.capsule)
@@ -60,7 +99,7 @@ struct UpdateAlert: View {
         case .offered: 4
         case .loading: 5
         case .installing: 6
-        case .updated: 7
+        case .updated: module.isReading ? 8 : 7
         }
     }
 
@@ -72,6 +111,8 @@ struct UpdateAlert: View {
         case .offered: Text("New Version")
         case .loading: Text("Downloading…")
         case .installing: Text("Installing…")
+        case .updated where module.isReading: Text("What’s New")
+        case .updated where !module.news.isEmpty: Text("Updated")
         case .updated: Text("Mantle Is Updated")
         case nil: Text(verbatim: "")
         }
@@ -89,7 +130,6 @@ struct UpdateAlert: View {
     }
 }
 
-/// The app’s icon inside a ring that fills, closes, and lets the light out.
 private struct UpdateEmblem: View {
     let phase: UpdateModule.Phase?
     let progress: Double
@@ -113,7 +153,6 @@ private struct UpdateEmblem: View {
                 .frame(width: 120, height: 120)
                 .scaleEffect(hasArrived ? 1.25 : isGathering ? 0.7 : 0.4)
                 .opacity(hasArrived ? 0.35 : isGathering ? 0.9 : 0)
-            // One wave, as the new version arrives.
             Circle().stroke(.white, lineWidth: 1.5)
                 .frame(width: 52, height: 52)
                 .scaleEffect(hasArrived && !reduceMotion ? 3.4 : 1)
@@ -137,7 +176,6 @@ private struct UpdateEmblem: View {
         .accessibilityHidden(true)
     }
 
-    /// Small enough for the ring while it fills, and full size when done.
     private var scale: CGFloat {
         if reduceMotion { return showsRing && !hasArrived ? 0.72 : 1 }
         if isGathering { return 0.62 }

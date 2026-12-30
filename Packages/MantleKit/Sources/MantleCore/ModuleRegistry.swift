@@ -1,7 +1,6 @@
 import Observation
 import SwiftUI
 
-/// Owns the installed modules and decides which one fills the compact notch.
 @MainActor
 @Observable
 public final class ModuleRegistry {
@@ -10,6 +9,9 @@ public final class ModuleRegistry {
     private let essentials: [any NotchModule]
     private let settings: MantleSettings
     private var selection: String?
+    /// When a tab was last picked, until the notch opens on it.
+    @ObservationIgnored private var picked: ContinuousClock.Instant?
+    static let pickLasts: Duration = .seconds(10)
     @ObservationIgnored private var runningIDs: Set<String> = []
     @ObservationIgnored private var isStarted = false
 
@@ -19,7 +21,6 @@ public final class ModuleRegistry {
         self.settings = settings
     }
 
-    /// Every module in the user's order. Modules they never moved come last.
     public var orderedModules: [any NotchModule] {
         let order = settings.moduleOrder
         guard !order.isEmpty else { return modules }
@@ -41,13 +42,13 @@ public final class ModuleRegistry {
         }
     }
 
-    /// Modules with a tab in the expanded panel.
     public var panelModules: [any NotchModule] { enabledModules.filter(\.hasPanel) }
 
-    /// Highest priority wins; ties go to the module listed first.
-    public var activeModule: (any NotchModule)? {
+    public var activeModule: (any NotchModule)? { active(in: essentials + enabledModules) }
+
+    private func active(in modules: [any NotchModule]) -> (any NotchModule)? {
         var best: (module: any NotchModule, priority: ActivityPriority)?
-        for module in essentials + enabledModules where showsCompact(module.id) {
+        for module in modules where showsCompact(module.id) {
             guard let priority = module.compactPriority else { continue }
             if let current = best, current.priority >= priority { continue }
             best = (module, priority)
@@ -55,17 +56,28 @@ public final class ModuleRegistry {
         return best?.module
     }
 
-    /// The module with a short expanded event to show, if any.
     public var alertingModule: (any NotchModule)? { (essentials + enabledModules).first { showsAlerts($0.id) && $0.alertID != nil } }
 
-    /// The tab shown in the expanded panel. Follows the active module until
-    /// the user picks another one.
     public var selectedModule: (any NotchModule)? {
         let panels = panelModules
         return panels.first { $0.id == selection } ?? activeModule.flatMap { $0.hasPanel ? $0 : nil } ?? panels.first
     }
 
-    public func select(_ id: String?) { selection = id }
+    public func select(_ id: String?) {
+        selection = id
+        picked = id == nil ? nil : .now
+    }
+
+    /// Opens on what the closed notch shows, unless a tab was picked just now for this.
+    public func prepareToOpen(at time: ContinuousClock.Instant = .now) {
+        defer { picked = nil }
+        if let picked, picked.duration(to: time) < Self.pickLasts, panelModules.contains(where: { $0.id == selection }) { return }
+        let alerting = alertingModule.flatMap { $0.hasPanel ? $0 : nil }
+        // Kept while open, so the tab does not change under the pointer.
+        selection = (alerting ?? active(in: panelModules) ?? selectedModule)?.id
+    }
+
+    public func didClose() { picked = nil }
 
     public func showsCompact(_ id: String) -> Bool { !settings.compactHiddenModuleIDs.contains(id) }
 
@@ -95,7 +107,6 @@ public final class ModuleRegistry {
         if isStarted { syncRunningModules() }
     }
 
-    /// For toggles.
     public subscript(isEnabled id: String) -> Bool {
         get { enabledModules.contains { $0.id == id } }
         set { setEnabled(newValue, id: id) }
@@ -112,7 +123,6 @@ public final class ModuleRegistry {
         runningIDs.removeAll()
     }
 
-    /// Disabled modules are stopped, so they cost nothing.
     private func syncRunningModules() {
         let enabled = Set(enabledModules.map(\.id))
         for module in modules {

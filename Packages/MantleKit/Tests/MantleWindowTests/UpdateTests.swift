@@ -68,6 +68,50 @@ struct UpdateTests {
         #expect(module.alertID == nil)
     }
 
+    @Test func whatIsNewOpensInPlace() async throws {
+        let module = UpdateModule()
+        let stage = try NotchStage(background: LinearGradient(colors: [.indigo, .orange], startPoint: .leading, endPoint: .trailing), adding: [module])
+        defer { stage.panel.close() }
+        let points = [
+            NewsPoint("A blurred cover behind your music", symbol: "music.note"),
+            NewsPoint("Hovering opens what you see", symbol: "cursorarrow"),
+            NewsPoint("This list, after every update", symbol: "sparkles"),
+        ]
+        let celebrating = Task { await module.celebrate("2027.1.0", news: points) }
+        try await Task.sleep(for: .milliseconds(100))
+        stage.model.setHasAlert(true)
+        let height = stage.model.bodySize.height
+        try await Task.sleep(for: .milliseconds(1500))
+        try capture(stage.panel, named: "news-1-button")
+        let root = try #require(stage.panel.contentView)
+        func buttons() -> [String] { spokenElements(in: root).filter { $0.role == "AXButton" }.compactMap(\.name) }
+        #expect(buttons() == ["What’s New"])
+        module.read()
+        stage.model.alertHeight = module.alertHeight
+        #expect(stage.model.bodySize.height > height + 60)
+        #expect(stage.model.bodySize.height < NotchScreenCoordinator.canvasSize.height)
+        try await Task.sleep(for: .milliseconds(160))
+        try capture(stage.panel, named: "news-2-opening")
+        try await Task.sleep(for: .milliseconds(900))
+        try capture(stage.panel, named: "news-3-list")
+        #expect(buttons() == ["Close"])
+        let spoken = spokenElements(in: root)
+        for text in ["A blurred cover behind your music", "Hovering opens what you see"] {
+            #expect(spoken.contains { $0.name == text || $0.element.value(forKey: "accessibilityValue") as? String == text })
+        }
+        // Close ends it at once.
+        module.end()
+        await celebrating.value
+        #expect(module.alertID == nil && !module.isReading && module.alertHeight == NotchModel.alertHeight)
+    }
+
+    @Test func theNewsDoesNotInterruptAnUpdate() async {
+        let module = UpdateModule()
+        module.load(0.4)
+        await module.showNews([NewsPoint("New", symbol: "sparkles")], of: "2027.1.0")
+        #expect(!module.isReading && module.compactPriority == .elevated)
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_PERFORMANCE"] != nil))
     func updatesWithoutDroppingFrames() async throws {
         let module = UpdateModule()

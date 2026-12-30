@@ -2,15 +2,23 @@ import MantleCore
 import Observation
 import SwiftUI
 
-/// Shows a software update in the notch, from the offer to the first launch of
-/// the new version. It only shows; the app does the work.
+public struct NewsPoint: Sendable {
+    let text: LocalizedStringResource
+    let symbol: String
+
+    public init(_ text: LocalizedStringResource, symbol: String) {
+        self.text = text
+        self.symbol = symbol
+    }
+}
+
+/// Only shows the update; the app does the work.
 @MainActor
 @Observable
 public final class UpdateModule: NotchModule {
     enum Phase: Equatable {
         case checking, current, failed
         case offered(String)
-        /// From 0 to 1.
         case loading(Double)
         case installing
         case updated(String)
@@ -24,6 +32,9 @@ public final class UpdateModule: NotchModule {
     private(set) var phase: Phase?
     /// Whether the notch is open for it. A long download goes on beside the notch.
     private(set) var isOpen = false
+    private(set) var news: [NewsPoint] = []
+    private(set) var isReading = false
+    @ObservationIgnored private var closesAt = ContinuousClock.now
     @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private var answer: ((Bool) -> Void)?
 
@@ -39,6 +50,9 @@ public final class UpdateModule: NotchModule {
 
     // The same throughout, so each step turns into the next.
     public var alertID: String? { isOpen ? "update" : nil }
+    public var alertHeight: CGFloat {
+        isReading ? NotchModel.alertHeight + UpdateAlert.listHeight(news.count) : NotchModel.alertHeight
+    }
     @ViewBuilder public var alert: some View { UpdateAlert(module: self) }
 
     var progress: Double {
@@ -90,22 +104,46 @@ public final class UpdateModule: NotchModule {
     }
 
     /// Returns once the notch may close.
-    public func celebrate(_ version: String) async {
+    public func celebrate(_ version: String, news: [NewsPoint] = []) async {
         show(.updated(version))
-        try? await Task.sleep(for: .seconds(3.4))
-        end()
+        self.news = news
+        closesAt = .now + .seconds(news.isEmpty ? 3.4 : 8)
+        await waitToClose()
+    }
+
+    public func showNews(_ news: [NewsPoint], of version: String) async {
+        guard !isBusy, phase != .installing else { return }
+        show(.updated(version))
+        self.news = news
+        read()
+        await waitToClose()
+    }
+
+    func read() {
+        closesAt = .now + .seconds(15)
+        isReading = true
+    }
+
+    private func waitToClose() async {
+        while case .updated = phase, !Task.isCancelled {
+            // Never away from under the pointer.
+            if .now >= closesAt, !AnnouncementHold.isOn { return end() }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 
     public func end() {
         expiry?.cancel()
         isOpen = false
         phase = nil
+        isReading = false
         reply(false)
     }
 
     private func show(_ phase: Phase, for duration: Duration? = nil) {
         expiry?.cancel()
         self.phase = phase
+        isReading = false
         isOpen = true
         guard let duration else { return }
         expiry = Task { [weak self] in
