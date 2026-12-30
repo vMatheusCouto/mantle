@@ -190,6 +190,13 @@ private struct GeneralSettingsView: View {
                     ForEach(MantleSettings.breakChoices, id: \.self) { Text("\($0) minutes") }
                 }
             }
+            Section("File Dock") {
+                Toggle(isOn: $settings.installsApps) {
+                    Text("Install apps from the notch")
+                    Text("Drop an app or its .dmg on Install, and Finder copies it to Applications.")
+                }
+                .disabled(!registry[isEnabled: "shelf"])
+            }
             Section("Media") {
                 Picker("Keep paused media for", selection: $settings.mediaStay) {
                     ForEach(MediaStay.allCases) { Text($0.title).tag($0) }

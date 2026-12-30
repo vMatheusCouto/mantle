@@ -14,10 +14,12 @@ enum FileSender {
     private static var current: NSSharingService?
 
     /// Only apps that are installed and accept these files.
-    static func destinations(for files: [URL]) -> [FileDropModel.Destination] {
-        apps(for: files) + FileAction.available(for: files).map {
-            .init(id: $0.rawValue, title: $0.title, icon: nil, symbol: $0.symbolName)
+    static func destinations(for files: [URL], actions: [FileAction]) -> [FileDropModel.Destination] {
+        func row(_ actions: [FileAction]) -> [FileDropModel.Destination] {
+            actions.map { .init(id: $0.rawValue, title: $0.title, icon: nil, symbol: $0.symbolName) }
         }
+        // What an app is most likely dragged here for.
+        return row(actions.filter { $0 == .install }) + apps(for: files) + row(actions.filter { $0 != .install })
     }
 
     private static func apps(for files: [URL]) -> [FileDropModel.Destination] {

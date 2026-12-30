@@ -25,7 +25,7 @@ let package = Package(
         .target(name: "CalendarFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "MediaFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "LiveFeature", dependencies: ["MantleCore", "MantleDesign"]),
-        .target(name: "SetupFeature", dependencies: ["MantleCore", "MantleDesign", "MantleWindow", "MediaFeature", "TimerFeature", "CalendarFeature", "StatusFeature"], resources: [.process("Resources")]),
+        .target(name: "SetupFeature", dependencies: ["MantleCore", "MantleDesign", "MantleWindow", "MediaFeature", "TimerFeature", "CalendarFeature", "StatusFeature", "ShelfFeature"], resources: [.process("Resources")]),
         .target(name: "UpdateFeature", dependencies: ["MantleCore", "MantleDesign"]),
         .target(name: "MantleRelay", dependencies: [.product(name: "MantleSDK", package: "MantleSDK")]),
         .target(name: "ActivityFeature", dependencies: ["MantleCore", "MantleDesign", .product(name: "MantleSDK", package: "MantleSDK")]),

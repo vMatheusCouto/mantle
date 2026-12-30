@@ -2,6 +2,7 @@ import CalendarFeature
 import MantleCore
 import MantleWindow
 import MediaFeature
+import ShelfFeature
 import StatusFeature
 import SwiftUI
 import TimerFeature
@@ -19,6 +20,7 @@ final class StageNotch {
     let lockScreen: LockScreen
     private let timer = TimerModule()
     private let calendar = CalendarModule()
+    private let shelf: ShelfModule
     private let levels: LevelsModule
     /// Everything on the stage moves to it.
     let score: StageScore
@@ -46,7 +48,8 @@ final class StageNotch {
         settings.progressiveBlur = true
         settings.optedInModuleIDs = ["levels"]
         levels = LevelsModule(settings: settings)
-        registry = ModuleRegistry(modules: [media, timer, calendar, levels], settings: settings)
+        shelf = ShelfModule(defaults: defaults)
+        registry = ModuleRegistry(modules: [media, timer, calendar, levels, shelf], settings: settings)
         model = NotchModel(geometry: geometry, settings: settings)
         model.adopt(media)
     }
@@ -104,6 +107,25 @@ final class StageNotch {
                     // The bar means what it says.
                     score.level = Float(value)
                 }
+            case .install:
+                try await score.next(after: 0.4)
+                while true {
+                    await carryApp()
+                    try await score.next(after: 1.2)
+                    let drop = model.drop, notch = model.geometry.notchRect.size
+                    drop.moved(
+                        to: CGPoint(x: 10 - drop.barWidth / 2, y: notch.height + FileDropModel.height + 32),
+                        closed: notch, notchHeight: notch.height, isReadable: true
+                    )
+                    try await score.next(after: 1)
+                    shelf.demonstrateInstall(of: Self.app)
+                    model.setHasAlert(true)
+                    drop.end()
+                    model.setHasFiles(false)
+                    try await score.next(after: reduceMotion ? 3600 : 3)
+                    model.setHasAlert(false)
+                    try await score.next(after: 1.2)
+                }
             case .lock:
                 // From the start again when the song is over.
                 while true {
@@ -129,12 +151,33 @@ final class StageNotch {
         if isPlaying { showSong() }
         registry.select("media")
         model.setHasAlert(false)
+        model.drop.end()
+        model.setHasFiles(false)
+        shelf.endDemonstration()
         if step != .look {
             model.close()
             model.setHasActivity(false)
         }
         timer.reset()
         levels.stop()
+    }
+
+    private static let app = URL(filePath: "/System/Applications/Chess.app")
+
+    /// Holds an app at the notch, as if it was dragged there.
+    private func carryApp() async {
+        let drop = model.drop, notch = model.geometry.notchRect.size
+        let airDrop = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder.Open-AirDrop")
+            .flatMap { NSWorkspace.shared.icon(forFile: $0.path).cgImage(forProposedRect: nil, context: nil, hints: nil) }
+        drop.destinations = [FileDropModel.Destination(id: "install", title: FileAction.install.title, icon: nil, symbol: FileAction.install.symbolName)]
+            + (airDrop.map { [.init(id: "airdrop", title: "AirDrop", icon: $0)] } ?? [])
+            + [.init(id: "compress", title: FileAction.compress.title, icon: nil, symbol: FileAction.compress.symbolName)]
+        let size = CGSize(width: FileDropModel.width, height: notch.height + FileDropModel.height)
+        let preview = await FilePreview.load([Self.app], title: Self.app.deletingPathExtension().lastPathComponent, size: size, scale: 2)
+        guard !Task.isCancelled else { return }
+        drop.moved(to: CGPoint(x: 0, y: 10), closed: notch, notchHeight: notch.height, isReadable: true)
+        drop.preview = preview
+        model.setHasFiles(true)
     }
 
     /// Each line starts with a bar, and all of them again every eight.

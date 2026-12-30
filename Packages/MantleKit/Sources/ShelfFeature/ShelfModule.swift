@@ -32,20 +32,96 @@ public final class ShelfModule: NotchModule {
 
     /// Files made here live here, until they leave the File Dock.
     @ObservationIgnored private let workshop: URL
+    @ObservationIgnored private let settings: MantleSettings?
     private var jobs = 0
-    private let news = Announcement<ShelfNews>()
+    let news = Announcement<ShelfNews>()
 
-    public init(defaults: UserDefaults = .standard, workshop: URL = .applicationSupportDirectory.appending(path: "Mantle/File Dock")) {
+    public init(settings: MantleSettings? = nil, defaults: UserDefaults = .standard, workshop: URL = .applicationSupportDirectory.appending(path: "Mantle/File Dock")) {
+        self.settings = settings
         self.defaults = defaults
         self.workshop = workshop.standardizedFileURL
     }
 
     public var alertID: String? { news.value == nil ? nil : "\(news.count)" }
-    @ViewBuilder public var alert: some View { if let news = news.value { ShelfAlert(news: news) } }
+    @ViewBuilder public var alert: some View { if let news = news.value { ShelfAlert(news: news, module: self) } }
+
+    /// What makes sense for these files, and is turned on.
+    public func actions(for files: [URL]) -> [FileAction] {
+        FileAction.available(for: files).filter { $0 != .install || settings?.installsApps != false }
+    }
+
+    /// Shows an app as installed, without installing it.
+    public func demonstrateInstall(of app: URL) { news.show(.installed(app), for: .seconds(30)) }
+    public func endDemonstration() { news.end() }
+
+    func answer() { news.end() }
+
+    /// Disks opened to install from, which are ejected afterwards.
+    @ObservationIgnored private var openedDisks: Set<URL> = []
+
+    /// - Parameter file: An app, or the disk image of one.
+    @discardableResult
+    func install(_ file: URL, replaces: Bool = false, in folder: URL = AppInstaller.applications) -> Task<Void, Never> {
+        jobs += 1
+        news.show(.installing(file.deletingPathExtension().lastPathComponent), for: .seconds(1800))
+        return Task {
+            let hasAccess = file.startAccessingSecurityScopedResource()
+            var app = file, disk: URL?, waits = false
+            do {
+                if AppInstaller.isDisk(file) {
+                    guard await AppInstaller.requestPermission() else { throw AppInstaller.Problem.notAllowed }
+                    let opened = try await AppInstaller.open(file)
+                    if opened.isNew { openedDisks.insert(opened.volume) }
+                    disk = opened.volume
+                    app = try await AppInstaller.app(on: opened.volume)
+                    if opened.isNew { Task { await closeWindow(of: opened.volume) } }
+                    news.show(.installing(app.deletingPathExtension().lastPathComponent), for: .seconds(1800))
+                }
+                news.show(.installed(try await AppInstaller.install(app, in: folder, replaces: replaces)), for: .seconds(6))
+            } catch AppInstaller.Problem.cancelled {
+                news.end()
+            } catch {
+                let problem = error as? AppInstaller.Problem ?? .finder(0)
+                waits = problem == .exists || problem == .isOpen
+                // Left open, to look for what it has instead.
+                if problem == .noApp { disk = nil }
+                news.show(.notInstalled(file, name: app.deletingPathExtension().lastPathComponent, problem, hadOld: replaces), for: .seconds(15))
+            }
+            if hasAccess { file.stopAccessingSecurityScopedResource() }
+            jobs -= 1
+            guard let disk, openedDisks.contains(disk) else { return }
+            if waits { ejectUnlessAnswered(disk, of: file) } else { await eject(disk, of: file) }
+        }
+    }
+
+    private func ejectUnlessAnswered(_ disk: URL, of image: URL) {
+        let count = news.count
+        Task {
+            while news.count == count, news.value != nil { try? await Task.sleep(for: .seconds(1)) }
+            // The answer installs from the same disk.
+            if jobs == 0 { await eject(disk, of: image) }
+        }
+    }
+
+    private func eject(_ disk: URL, of image: URL) async {
+        openedDisks.remove(disk)
+        let hasAccess = image.startAccessingSecurityScopedResource()
+        defer { if hasAccess { image.stopAccessingSecurityScopedResource() } }
+        await AppInstaller.eject(disk, of: image)
+    }
+
+    private func closeWindow(of disk: URL) async {
+        // It can appear a moment after the disk.
+        for _ in 0..<4 where openedDisks.contains(disk) {
+            await AppInstaller.closeWindow(of: disk)
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+    }
 
     @discardableResult
     public func perform(_ action: FileAction, on files: [URL]) -> Task<Void, Never>? {
         guard !files.isEmpty else { return nil }
+        if action == .install { return install(files[0]) }
         if action == .copyPath {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(files.map(\.path).joined(separator: "\n"), forType: .string)

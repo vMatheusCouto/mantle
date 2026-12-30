@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantle controls Music and Spotify when you choose them in the notch."
+            "value": "Mantle controls Music and Spotify when you choose them in the notch, and asks Finder to install the apps you drop on Install."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Mantle controla o Música e o Spotify quando você os escolhe no notch."
+            "value": "O Mantle controla o Música e o Spotify quando você os escolhe no notch e pede ao Finder para instalar os apps que você solta em Instalar."
           }
         }
       }

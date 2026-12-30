@@ -22,6 +22,76 @@ struct FileActionTests {
         #expect(FileAction.available(for: [url("a.heic"), url("b.png")]).last == .toJPEG)
         #expect(FileAction.available(for: [url("a.jpg")]).last == .toPNG)
         #expect(FileAction.available(for: [url("a.jpg"), url("b.txt")]) == [.compress])
+        #expect(FileAction.available(for: [url("A.app")]) == [.install, .compress])
+        #expect(FileAction.available(for: [url("A.dmg")]) == [.install, .compress])
+        #expect(FileAction.available(for: [url("A.app"), url("B.app")]) == [.compress])
+        #expect(FileAction.available(for: [URL(filePath: "/Applications/A.app")]) == [.compress])
+    }
+
+    private func app(_ version: String, in folder: URL) throws -> URL {
+        let app = folder.appending(path: "Mantle Test Dummy.app"), contents = app.appending(path: "Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        try Data(version.utf8).write(to: contents.appending(path: "version"))
+        return app
+    }
+
+    @Test func asksBeforeReplacingAnApp() async throws {
+        let folder = try folder(), other = try self.folder()
+        defer { for url in [folder, other] { try? FileManager.default.removeItem(at: url) } }
+        let new = try app("2", in: folder), old = try app("1", in: other)
+        let shelf = try shelf(in: folder)
+        await shelf.install(new, in: other).value
+        #expect(shelf.news.value == .notInstalled(new, name: "Mantle Test Dummy", .exists, hadOld: false))
+        #expect(try String(contentsOf: old.appending(path: "Contents/version"), encoding: .utf8) == "1")
+    }
+
+    /// Needs permission to control Finder, and leaves fake apps in the Trash.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_FINDER"] != nil))
+    func installsWithFinder() async throws {
+        let folder = try folder(), other = try self.folder()
+        defer { for url in [folder, other] { try? FileManager.default.removeItem(at: url) } }
+        let shelf = try shelf(in: folder), target = other.appending(path: "Mantle Test Dummy.app")
+        func installed() -> String? { try? String(contentsOf: target.appending(path: "Contents/version"), encoding: .utf8) }
+        let first = try app("1", in: folder)
+        await shelf.install(first, in: other).value
+        #expect(installed() == "1")
+        try Data("2".utf8).write(to: first.appending(path: "Contents/version"))
+        await shelf.install(first, in: other).value
+        #expect(installed() == "1")
+        await shelf.install(first, replaces: true, in: other).value
+        #expect(installed() == "2")
+        guard case .installed(let made)? = shelf.news.value else { return #expect(Bool(false), "\(String(describing: shelf.news.value))") }
+        #expect(made.lastPathComponent == "Mantle Test Dummy.app")
+        await shelf.install(folder.appending(path: "Missing.app"), in: other).value
+        guard case .notInstalled(_, _, .finder, _)? = shelf.news.value else { return #expect(Bool(false), "\(String(describing: shelf.news.value))") }
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MANTLE_FINDER"] != nil), arguments: [1, 0])
+    func installsFromADisk(apps: Int) async throws {
+        let folder = try folder(), other = try self.folder(), content = folder.appending(path: "disk")
+        defer { for url in [folder, other] { try? FileManager.default.removeItem(at: url) } }
+        try FileManager.default.createDirectory(at: content, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: content.appending(path: "Read Me.txt"))
+        if apps > 0 { _ = try app("1", in: content) }
+        try FileManager.default.createSymbolicLink(at: content.appending(path: "Applications"), withDestinationURL: other)
+        let image = folder.appending(path: "Dummy.dmg")
+        let make = try Process.run(URL(filePath: "/usr/bin/hdiutil"), arguments: ["create", "-quiet", "-volname", "Mantle Test \(apps)", "-srcfolder", content.path, image.path])
+        make.waitUntilExit()
+        let shelf = try shelf(in: folder), version = other.appending(path: "Mantle Test Dummy.app/Contents/version")
+        await shelf.install(image, in: other).value
+        guard apps > 0 else {
+            #expect(shelf.news.value == .notInstalled(image, name: "Dummy", .noApp, hadOld: false))
+            await AppInstaller.eject(try #require(await AppInstaller.volume(of: image)), of: image)
+            return
+        }
+        #expect(FileManager.default.fileExists(atPath: version.path), "\(String(describing: shelf.news.value))")
+        #expect(await AppInstaller.volume(of: image) == nil, "Ejected")
+        await shelf.install(image, in: other).value
+        #expect(shelf.news.value == .notInstalled(image, name: "Mantle Test Dummy", .exists, hadOld: false))
+        #expect(await AppInstaller.volume(of: image) != nil, "Waits for the answer")
+        await shelf.install(image, replaces: true, in: other).value
+        guard case .installed? = shelf.news.value else { return #expect(Bool(false), "\(String(describing: shelf.news.value))") }
+        #expect(await AppInstaller.volume(of: image) == nil, "Ejected")
     }
 
     @Test func compressesAndDeletesOnlyWhatItMade() async throws {
