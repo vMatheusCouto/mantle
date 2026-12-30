@@ -5,6 +5,7 @@ import UpdateFeature
 enum WhatsNew {
     static let version = "2026.12.0-beta.5"
     static let points = [
+        NewsPoint("Drop an app to install it", symbol: "arrow.down.app.fill"),
         NewsPoint("A blurred cover behind your music", symbol: "music.note"),
         NewsPoint("Paused videos stay in the notch", symbol: "pause.fill"),
         NewsPoint("A countdown to your next event", symbol: "calendar"),

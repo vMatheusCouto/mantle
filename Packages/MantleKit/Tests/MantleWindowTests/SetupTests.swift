@@ -113,7 +113,7 @@ struct SetupTests {
     }
 
     /// Pressed as VoiceOver would.
-    @Test(arguments: [SetupStep.music, .moments, .levels], [true, false])
+    @Test(arguments: [SetupStep.music, .moments, .levels, .install], [true, false])
     func buttonsTurnOptionsOnAndOff(_ step: SetupStep, accepts: Bool) async throws {
         let defaults = try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)"))
         let settings = MantleSettings(defaults: defaults)
@@ -123,24 +123,27 @@ struct SetupTests {
             switch step {
             case .music: registry[isEnabled: "media"]
             case .moments: registry.showsAlerts("timer")
+            case .install: settings.installsApps
             default: registry[isEnabled: levels.id]
             }
         }
         // From the other state, so the button has something to change.
         registry[isEnabled: "media"] = !accepts
+        settings.installsApps = !accepts
         registry.setShowsAlerts(!accepts, id: "timer")
         registry[isEnabled: levels.id] = !accepts
         let window = StageWindow(frame: Self.screen)
         window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         let content = NSHostingView(rootView: SetupView(
-            settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch(), step: step
+            settings: settings, registry: registry, calendar: calendar, levels: levels, notch: notch(), step: step,
+            askForFinder: { true }
         ) {})
         content.sizingOptions = []
         window.contentView = content
         window.orderFrontRegardless()
         defer { window.close() }
         try await Task.sleep(for: .seconds(3))
-        let titles = accepts ? ["Show My Music", "Open for Timers", "Show Volume and Brightness"] : ["Not Now"]
+        let titles = accepts ? ["Show My Music", "Open for Timers", "Show Volume and Brightness", "Install Apps from the Notch"] : ["Not Now"]
         let button = try #require(spokenElements(in: content).first { $0.role == "AXButton" && titles.contains($0.name ?? "") }?.element)
         let press = NSSelectorFromString("accessibilityPerformPress")
         try #require(button.responds(to: press))

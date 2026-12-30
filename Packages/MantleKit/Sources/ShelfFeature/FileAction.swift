@@ -4,10 +4,11 @@ import UniformTypeIdentifiers
 
 /// Something the notch does with files by itself.
 public enum FileAction: String, Sendable, CaseIterable {
-    case compress, copyPath, toJPEG, toPNG
+    case install, compress, copyPath, toJPEG, toPNG
 
     /// What makes sense for these files.
     public static func available(for files: [URL]) -> [FileAction] {
+        if AppInstaller.canInstall(files) { return [.install, .compress] }
         let types = files.compactMap { UTType(filenameExtension: $0.pathExtension) }
         guard !files.isEmpty, types.count == files.count, types.allSatisfy(pictures.contains) else { return [.compress] }
         return [.compress, types.allSatisfy { $0 == .jpeg } ? .toPNG : .toJPEG]
@@ -17,6 +18,7 @@ public enum FileAction: String, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
+        case .install: String(localized: "Install")
         case .compress: String(localized: "Compress")
         case .copyPath: String(localized: "Copy Path")
         case .toJPEG: String(localized: "To JPEG")
@@ -26,6 +28,7 @@ public enum FileAction: String, Sendable, CaseIterable {
 
     public var symbolName: String {
         switch self {
+        case .install: "arrow.down.app.fill"
         case .compress: "archivebox.fill"
         case .copyPath: "link"
         case .toJPEG, .toPNG: "photo.fill"
@@ -45,7 +48,7 @@ enum FileMaker {
         case .compress: return [try compress(files, in: folder, archiveName: archiveName)]
         case .toJPEG: return try files.map { try convert($0, to: .jpeg, in: folder) }
         case .toPNG: return try files.map { try convert($0, to: .png, in: folder) }
-        case .copyPath: return []
+        case .copyPath, .install: return []
         }
     }
 

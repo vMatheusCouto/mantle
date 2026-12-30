@@ -17,6 +17,8 @@ public final class MantleSettings {
     public var asksNetEase: Bool { didSet { defaults.set(asksNetEase, forKey: Key.asksNetEase) } }
     /// Lights up the open notch with the cover of the song, out of focus.
     public var blursCover: Bool { didSet { defaults.set(blursCover, forKey: Key.blursCover) } }
+    /// Offers to install an app that is dragged to the notch.
+    public var installsApps: Bool { didSet { defaults.set(installsApps, forKey: Key.installsApps) } }
     /// Blurs the desktop around the notch while it is open.
     public var blursBackground: Bool { didSet { defaults.set(blursBackground, forKey: Key.blursBackground) } }
     public var disabledModuleIDs: Set<String> {
@@ -81,6 +83,7 @@ public final class MantleSettings {
         static let showsOnDisplaysWithoutNotch = "showsOnDisplaysWithoutNotch"
         static let progressiveBlur = "progressiveBlur"
         static let asksNetEase = "asksNetEase"
+        static let installsApps = "installsApps"
         static let blursCover = "blursCover"
         static let blursBackground = "blursBackground"
         static let disabledModuleIDs = "disabledModuleIDs"
@@ -109,6 +112,7 @@ public final class MantleSettings {
         showsOnDisplaysWithoutNotch = defaults.object(forKey: Key.showsOnDisplaysWithoutNotch) as? Bool ?? true
         progressiveBlur = defaults.bool(forKey: Key.progressiveBlur)
         asksNetEase = defaults.bool(forKey: Key.asksNetEase)
+        installsApps = defaults.object(forKey: Key.installsApps) as? Bool ?? true
         blursCover = defaults.bool(forKey: Key.blursCover)
         blursBackground = defaults.bool(forKey: Key.blursBackground)
         let width = defaults.object(forKey: Key.panelWidth) as? Double ?? 400

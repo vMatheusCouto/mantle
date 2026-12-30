@@ -49,12 +49,12 @@ struct NotchRootView: View {
         .onChange(of: acceptsFiles, initial: true) { model.drop.isEnabled = acceptsFiles }
         .onChange(of: model.drop.isNear) { _, isNear in
             guard isNear else { return }
-            model.drop.destinations = FileSender.destinations(for: [])
+            model.drop.destinations = FileSender.destinations(for: [], actions: shelf.actions(for: []))
             Task { await FilePreview.warmUp() }
         }
         .onChange(of: shelf.draggedFiles) { _, files in
             guard !files.isEmpty else { return model.drop.end() }
-            model.drop.destinations = FileSender.destinations(for: files)
+            model.drop.destinations = FileSender.destinations(for: files, actions: shelf.actions(for: files))
             model.drop.beginFromDock()
         }
         .onChange(of: model.drop.isActive) { _, isActive in
@@ -97,7 +97,7 @@ struct NotchRootView: View {
                 files = NSPasteboard.draggedFiles
             }
             guard let first = files.first else { return }
-            let accepting = FileSender.destinations(for: files)
+            let accepting = FileSender.destinations(for: files, actions: shelf.actions(for: files))
             if accepting.map(\.id) != model.drop.destinations.map(\.id) { model.drop.destinations = accepting }
             let title = files.count > 1 ? String(localized: "\(files.count) files") : first.lastPathComponent
             let size = CGSize(width: FileDropModel.width, height: model.geometry.notchRect.height + FileDropModel.height)
@@ -115,7 +115,7 @@ struct NotchRootView: View {
             guard model.drop.destinations.indices.contains(index) else { return }
             let destination = model.drop.destinations[index]
             guard let action = FileAction(rawValue: destination.id) else { return FileSender.send(urls, to: destination) }
-            if action != .copyPath { registry.select(shelf.id) }
+            if action != .copyPath, action != .install { registry.select(shelf.id) }
             shelf.perform(action, on: urls)
         }
     }

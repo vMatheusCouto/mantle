@@ -15,7 +15,7 @@ import TimerFeature
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = MantleSettings()
-    private let shelf = ShelfModule()
+    private lazy var shelf = ShelfModule(settings: settings)
     private let clipboard = ClipboardModule()
     private lazy var timer = TimerModule(settings: settings)
     let activities = ActivityModule()

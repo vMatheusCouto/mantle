@@ -21,6 +21,7 @@
 	<array>
 		<string>com.apple.Music</string>
 		<string>com.spotify.client</string>
+		<string>com.apple.finder</string>
 	</array>
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>

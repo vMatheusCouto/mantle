@@ -4,33 +4,26 @@ import SwiftUI
 
 struct ShelfPanel: View {
     let module: ShelfModule
+    @State private var position = ScrollPosition(edge: .leading)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if module.items.isEmpty {
             PanelMessage("Drop Files Here", symbol: "tray.and.arrow.down.fill", detail: "Drag them out again when you need them.")
         } else {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 8) {
-                        ForEach(module.items) { ShelfTile(module: module, item: $0) }
-                    }
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 8) {
+                    ForEach(module.items) { ShelfTile(module: module, item: $0) }
                 }
-                .scrollIndicators(.never)
-                .scrollClipDisabled()
-                .onChange(of: module.items.map(\.id)) { old, new in
-                    // The list holds on to what was in view, which leaves new files out of sight.
-                    guard new.count > old.count, let first = new.first, first != old.first else { return }
-                    func reveal() {
-                        withAnimation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion)) { proxy.scrollTo(first, anchor: .leading) }
-                    }
-                    reveal()
-                    // On a busy Mac the new tile may not be laid out yet, and the first try does nothing.
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(120))
-                        if module.items.first?.id == first { reveal() }
-                    }
-                }
+            }
+            .scrollPosition($position)
+            .scrollIndicators(.never)
+            .scrollClipDisabled()
+            .onChange(of: module.items.map(\.id)) { old, new in
+                // The list holds on to what was in view, which leaves new files out of sight.
+                guard new.count > old.count, new.first != old.first else { return }
+                // The edge, as the new tile may not be laid out yet.
+                withAnimation(Motion.resolved(Motion.selection, reduceMotion: reduceMotion)) { position.scrollTo(edge: .leading) }
             }
             .frame(height: PanelStyle.tileSize)
             .onDisappear { module.selection.clear() }
@@ -113,7 +106,7 @@ private struct ShelfTile: View {
         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(targets.map(\.url)) }
         ShareLink(items: targets.map(\.url))
         Divider()
-        ForEach(FileAction.available(for: targets.map(\.url)) + [.copyPath], id: \.self) { action in
+        ForEach(module.actions(for: targets.map(\.url)) + [.copyPath], id: \.self) { action in
             Button(action.title) { module.perform(action, on: targets.map(\.url)) }
         }
         Divider()

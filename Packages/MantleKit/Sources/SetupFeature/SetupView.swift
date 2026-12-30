@@ -3,11 +3,12 @@ import MantleCore
 import MantleDesign
 import MantleWindow
 import MediaFeature
+import ShelfFeature
 import StatusFeature
 import SwiftUI
 
 enum SetupStep: Int, CaseIterable {
-    case hello, music, moments, choose, look, calendar, levels, lock, login, finish
+    case hello, music, moments, choose, look, calendar, levels, lock, install, login, finish
 
     var title: LocalizedStringKey {
         switch self {
@@ -19,6 +20,7 @@ enum SetupStep: Int, CaseIterable {
         case .calendar: "Never miss what’s next."
         case .levels: "Volume and brightness, too."
         case .lock: "Even when it’s locked."
+        case .install: "Drop an app. It’s installed."
         case .login: "Always there."
         case .finish: "Now you try."
         }
@@ -34,6 +36,7 @@ enum SetupStep: Int, CaseIterable {
         case .calendar: "See your next event and join with one click."
         case .levels: "A small bar in the notch as you change them."
         case .lock: "Your music and its lyrics, on the lock screen."
+        case .install: "Drag it to the notch and let go on Install."
         case .login: "Have the notch ready every time you start your Mac."
         case .finish: "Move the pointer up to the notch."
         }
@@ -47,7 +50,7 @@ enum SetupStep: Int, CaseIterable {
         switch self {
         // Music holds its breath until the notch has the song.
         case .hello, .music, .look, .finish: [.air]
-        case .moments, .calendar, .login: [.air, .motion]
+        case .moments, .calendar, .install, .login: [.air, .motion]
         case .choose, .levels, .lock: [.air, .motion, .pulse]
         }
     }
@@ -65,6 +68,7 @@ enum SetupStep: Int, CaseIterable {
         case .choose, .look: [tone(0.30, 0.52, 0.70), tone(0.26, 0.54, 0.60), tone(0.36, 0.42, 0.68)]
         case .calendar: [tone(0.74, 0.36, 0.38), tone(0.62, 0.32, 0.46), tone(0.72, 0.44, 0.36)]
         case .levels: [tone(0.34, 0.58, 0.72), tone(0.28, 0.46, 0.70), tone(0.38, 0.62, 0.64)]
+        case .install: [tone(0.34, 0.62, 0.42), tone(0.28, 0.52, 0.46), tone(0.44, 0.62, 0.40)]
         case .login: [tone(0.36, 0.60, 0.50), tone(0.30, 0.52, 0.56), tone(0.46, 0.60, 0.48)]
         // The white of the start, warmed by all that came between.
         case .finish: [tone(0.62, 0.60, 0.60), tone(0.36, 0.48, 0.66), tone(0.64, 0.46, 0.42)]
@@ -86,6 +90,8 @@ struct SetupView: View {
     let onAsk: (Bool) -> Void
     /// Leaves for System Settings, or comes back.
     let onErrand: (Errand?) -> Void
+    /// Lets macOS ask whether Mantle may control Finder.
+    let askForFinder: () async -> Bool
     let onFinish: () -> Void
     @State private var step: SetupStep
     @State private var trace: CGFloat = 0
@@ -103,7 +109,8 @@ struct SetupView: View {
     init(
         settings: MantleSettings, registry: ModuleRegistry, calendar: CalendarModule, levels: LevelsModule, lockScreen: LockScreen? = nil,
         notch: StageNotch, step: SetupStep = .hello,
-        onAsk: @escaping (Bool) -> Void = { _ in }, onErrand: @escaping (Errand?) -> Void = { _ in }, onFinish: @escaping () -> Void
+        onAsk: @escaping (Bool) -> Void = { _ in }, onErrand: @escaping (Errand?) -> Void = { _ in },
+        askForFinder: @escaping () async -> Bool = AppInstaller.requestPermission, onFinish: @escaping () -> Void
     ) {
         self.settings = settings
         self.registry = registry
@@ -113,6 +120,7 @@ struct SetupView: View {
         self.notch = notch
         self.onAsk = onAsk
         self.onErrand = onErrand
+        self.askForFinder = askForFinder
         self.onFinish = onFinish
         _step = State(initialValue: step)
     }
@@ -342,6 +350,18 @@ struct SetupView: View {
             } else {
                 primary("Continue") { go(by: 1) }
             }
+        case .install:
+            VStack(spacing: 18) {
+                hint("macOS will ask if Mantle can use Finder.")
+                offer("Install Apps from the Notch", isOn: settings.installsApps) {
+                    settings.installsApps = true
+                    onAsk(true)
+                    Task {
+                        _ = await askForFinder()
+                        if step == .install { go(by: 1) }
+                    }
+                } decline: { settings.installsApps = false }
+            }
         case .login:
             offer("Open at Login", isOn: loginItem.isOn) {
                 if !loginItem.isOn { loginItem.isOn = true }
@@ -430,6 +450,7 @@ struct SetupView: View {
         if SetupStep(rawValue: next) == .calendar, !answered.contains(.calendar), !registry[isEnabled: calendar.id] { next += offset }
         // Nor about music on the lock screen without any music.
         if SetupStep(rawValue: next) == .lock, lockScreen == nil || !LockScreen.isAvailable || !registry[isEnabled: "media"] { next += offset }
+        if SetupStep(rawValue: next) == .install, !registry[isEnabled: "shelf"] { next += offset }
         guard let next = SetupStep(rawValue: next) else { return }
         hasOpened = false
         asksAboutBar = false

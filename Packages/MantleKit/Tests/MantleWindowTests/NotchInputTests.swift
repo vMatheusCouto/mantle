@@ -185,6 +185,24 @@ struct NotchInputTests {
         try capture(window, named: "dock\(count)-2after")
     }
 
+    @Test func saysHowInstallingWent() async throws {
+        let shelf = ShelfModule(defaults: try #require(UserDefaults(suiteName: "mantle.tests.\(UUID().uuidString)")))
+        let stage = try stage(adding: [shelf]), app = URL(filePath: "/tmp/Photo Booth.app")
+        defer { stage.panel.close() }
+        let news: [(String, ShelfNews)] = [
+            ("0installing", .installing("Photo Booth")), ("1installed", .installed(app)), ("2replace", .notInstalled(app, name: "Photo Booth", .exists, hadOld: false)), ("3open", .notInstalled(app, name: "Photo Booth", .isOpen, hadOld: false)),
+            ("4permission", .notInstalled(app, name: "Photo Booth", .notAllowed, hadOld: false)), ("5failed", .notInstalled(app, name: "Photo Booth", .finder(-1), hadOld: true)),
+            ("6noapp", .notInstalled(app, name: "Photo Booth", .noApp, hadOld: false)),
+        ]
+        for (name, item) in news {
+            shelf.news.show(item, for: .seconds(30))
+            stage.model.setHasAlert(true)
+            try await Task.sleep(for: .milliseconds(900))
+            #expect(stage.model.presentation == .peek)
+            try capture(stage.panel, named: "install-\(name)")
+        }
+    }
+
     @Test func drawsWhatCanBeDoneWithAFile() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
